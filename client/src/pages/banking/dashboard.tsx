@@ -142,23 +142,6 @@ export default function BankingDashboardPage({ params }: Props) {
   return (
     <CustomerBankingLayout websiteUid={websiteUid} appearance="banking">
       <div className="banking-dashboard mx-auto w-full max-w-[620px] space-y-4 sm:space-y-5" data-testid="banking-dashboard">
-        <header className="flex items-start justify-between gap-3" data-testid="dashboard-header">
-          <div className="min-w-0">
-            <h1 className="bank-title text-2xl font-semibold tracking-tight sm:text-3xl" data-testid="text-customer-greeting">
-              Hi, {displayName}
-            </h1>
-            <p className="bank-muted mt-1 text-sm">Here’s your financial overview.</p>
-          </div>
-          <Link
-            href={`${base}/notifications`}
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bank-surface text-[var(--bank-muted)] transition-colors hover:bg-[var(--bank-surface-soft)]"
-            aria-label={t("Notifications")}
-            data-testid="link-dashboard-notifications"
-          >
-            <Bell className="h-[19px] w-[19px]" />
-            {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--bank-accent)] px-1 text-[10px] font-bold text-white" data-testid="status-unread-notifications">{unreadCount > 9 ? "9+" : unreadCount}</span>}
-          </Link>
-        </header>
 
         {dashboardQuery.isError && (
           <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="status-dashboard-error">
@@ -172,57 +155,43 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
         )}
 
-        <section aria-label="Customer accounts" data-testid="section-customer-accounts" className="space-y-2">
+        <section aria-label="Total balance" data-testid="section-customer-accounts" className="relative -mt-1 rounded-[20px] bg-white p-4 text-slate-900 shadow-[0_12px_28px_rgba(15,23,42,0.16)] sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="bank-title text-sm font-semibold">My Accounts</h2>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-600">Total Balance</p>
+              <p className="mt-1 break-words text-[42px] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums sm:text-5xl" data-testid="text-total-balance">
+                {balanceVisible
+                  ? formatBankingAmount(primaryAccount?.balance ?? 0, primaryCurrency, regional)
+                  : "••••••"}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => setBalanceVisible((visible) => !visible)}
-              disabled={!accounts.length || dashboardQuery.isLoading}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bank-surface transition hover:border-[var(--bank-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bank-accent)] disabled:opacity-40"
-              aria-label={balanceVisible ? "Hide balances and account numbers" : "Show balances and account numbers"}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+              aria-label={balanceVisible ? "Hide balance" : "Show balance"}
               aria-pressed={!balanceVisible}
               data-testid="button-toggle-balance"
             >
               {balanceVisible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
             </button>
           </div>
-          {dashboardQuery.isLoading ? (
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              {[0, 1].map((item) => <div key={item} className="bank-surface h-28 animate-pulse rounded-2xl border" />)}
-            </div>
-          ) : accounts.length ? (
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              {accounts.map((account) => (
-                <article key={account.id} className="bank-surface min-w-0 rounded-2xl border p-3 sm:p-4" data-testid={`card-account-${account.id}`}>
-                  <p className="bank-muted truncate text-[11px] font-semibold uppercase tracking-wide">{displayType(account.accountType)} Account</p>
-                  <p className="bank-title mt-2 break-words text-xl font-black tracking-tight tabular-nums sm:text-2xl" data-testid={`text-account-balance-${account.id}`}>
-                    {balanceVisible
-                      ? formatBankingAmount(account.balance, account.currency || regional.fallbackCurrency, regional)
-                      : "••••••"}
-                  </p>
-                  <p className="bank-muted mt-2 break-all font-mono text-[10px] tracking-wide" data-testid={`text-account-number-${account.id}`}>
-                    {balanceVisible ? (account.accountNumber || "Account number unavailable") : "••••••••••••"}
-                  </p>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="bank-surface rounded-2xl border p-4 text-sm bank-muted">No accounts are available yet.</div>
-          )}
+          <p className="mt-2 text-[11px] font-medium text-slate-500">Available · Updated just now</p>
+          {dashboardQuery.isLoading && <div className="absolute inset-0 animate-pulse rounded-[20px] bg-white/70" aria-label="Loading balance" />}
+          {accounts.length > 1 && <p className="mt-2 text-[10px] text-slate-400">Primary account balance</p>}
         </section>
 
         <section className="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Quick banking actions" data-testid="section-quick-actions">
-          <Link href={`${base}/transfer`} className="bank-surface flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-send">
+          <Link href={`${base}/transfer`} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-send">
             <ArrowUpRight className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Send</span>
           </Link>
-          <button type="button" onClick={() => setReceiveOpen(true)} className="bank-surface flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center text-[var(--bank-text)] transition hover:border-[var(--bank-accent)]" aria-haspopup="dialog" data-testid="button-quick-action-request">
+          <button type="button" onClick={() => setReceiveOpen(true)} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center text-[var(--bank-text)] transition hover:border-[var(--bank-accent)]" aria-haspopup="dialog" data-testid="button-quick-action-request">
             <ArrowDownLeft className="h-6 w-6" /><span className="text-sm font-semibold">Request</span>
           </button>
-          <Link href={`${base}/actions/bill_payment`} className="bank-surface flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-pay-bill">
+          <Link href={`${base}/actions/bill_payment`} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-pay-bill">
             <FileText className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Pay Bill</span>
           </Link>
-          <Link href={`${base}/deposit`} className="bank-surface flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-deposit">
+          <Link href={`${base}/deposit`} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-deposit">
             <ArrowDownToLine className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Deposit</span>
           </Link>
         </section>
@@ -255,15 +224,15 @@ export default function BankingDashboardPage({ params }: Props) {
           </section>
         )}
 
-        <section className="bank-surface overflow-hidden rounded-2xl border" aria-labelledby="recent-activity-heading" data-testid="card-recent-transactions">
-          <div className="flex items-center justify-between border-b border-[var(--bank-line)] px-4 py-4 sm:px-5">
+        <section className="overflow-hidden rounded-2xl border-0 bg-transparent" aria-labelledby="recent-activity-heading" data-testid="card-recent-transactions">
+          <div className="flex items-center justify-between px-1 pb-3 pt-1 sm:px-1">
             <h2 id="recent-activity-heading" className="bank-title text-sm font-semibold">Recent transactions</h2>
             <Link href={`${base}/transactions`} className="bank-accent flex min-h-8 items-center gap-1 text-xs font-semibold hover:opacity-75" data-testid="link-view-all-transactions">
               View all <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {dashboardQuery.isLoading ? (
-            <div className="divide-y divide-[var(--bank-line)]" aria-label="Loading activity">
+            <div className="space-y-2" aria-label="Loading activity">
               {[0, 1, 2].map((item) => <div key={item} className="flex items-center gap-3 px-4 py-4 sm:px-5"><div className="h-10 w-10 animate-pulse rounded-full bg-[var(--bank-surface-soft)]" /><div className="flex-1 space-y-2"><div className="h-3 w-36 animate-pulse rounded bg-[var(--bank-surface-soft)]" /><div className="h-2.5 w-24 animate-pulse rounded bg-[var(--bank-surface-soft)]" /></div><div className="h-3 w-16 animate-pulse rounded bg-[var(--bank-surface-soft)]" /></div>)}
             </div>
           ) : transactions.length === 0 ? (
@@ -278,11 +247,11 @@ export default function BankingDashboardPage({ params }: Props) {
                 const Icon = transactionIcon(transaction.transactionType);
                 const tone = transactionTone(transaction.transactionType, transaction.direction);
                 return (
-                  <div key={transaction.id} className="flex items-center gap-2.5 px-4 py-2.5 sm:px-5" data-testid={`row-transaction-${transaction.id}`}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
+                  <div key={transaction.id} className="flex items-center gap-2.5 rounded-xl bg-white/75 px-3 py-2.5 shadow-sm sm:px-4" data-testid={`row-transaction-${transaction.id}`}>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="bank-title truncate text-[13px] font-medium">{transactionTitle(transaction)}</p>
-                      <p className="bank-muted mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px]">
+                      <p className="truncate text-[13px] font-bold text-slate-800">{transactionTitle(transaction)}</p>
+                      <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px] text-slate-500">
                         {displayType(transaction.transactionType)}
                         {(isSuccessful(transaction.status) ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt)
                           ? ` · ${formatBankingTransactionDateTime(
