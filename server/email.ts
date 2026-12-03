@@ -72,6 +72,9 @@ function smtpTransport(user: string, pass: string) {
     port,
     secure: process.env.SMTP_SECURE === "true" || port === 465,
     auth: { user, pass },
+    connectionTimeout: 5000,
+    greetingTimeout: 5000,
+    socketTimeout: 7000,
   });
 }
 
@@ -129,13 +132,15 @@ export async function sendStandaloneNotification(input: {
       return { inApp: "created", email: { status: "skipped", reason: "Notification Gmail SMTP credentials are not configured" } };
     }
     const transport = smtpTransport(smtp.user, smtp.pass);
-    await transport.sendMail({
+    const delivery = transport.sendMail({
       from: sender(config.email.mainSystem),
       to: input.recipient,
       subject: render(template.subject, values),
       html: "<div style='font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px'><h2>" + escapeHtml(title) + "</h2><p>" + escapeHtml(message) + "</p></div>",
     });
-    return { inApp: "created", email: { status: "accepted", reason: null } };
+    // Do not make account creation or banking actions wait for an external Gmail SMTP server.
+    void delivery.catch((error) => console.error("[email] Background notification delivery failed:", error));
+    return { inApp: "created", email: { status: "skipped", reason: "Email delivery is processing in the background" } };
   } catch (error) {
     console.error("[email] Standalone notification was not accepted by SMTP:", error);
     return { inApp: "failed", email: { status: "failed", reason: "Notification could not be processed" } };
