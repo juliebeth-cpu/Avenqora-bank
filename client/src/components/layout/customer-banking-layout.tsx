@@ -51,14 +51,14 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
 
   return (
     <div
-      className={cn("customer-banking-shell min-h-[100dvh]", appearance === "banking" && "bg-[#e4e8f0] text-slate-900")}
+      className={cn("customer-banking-shell min-h-[100dvh]", appearance === "banking" && (mode === "dark" ? "bg-[#081321] text-white" : "bg-[#e4e8f0] text-slate-900"))}
       data-mode={mode}
       style={{ "--bank-primary": theme.accent } as React.CSSProperties}
     >
       <header
         className="sticky top-0 z-30 border-b"
         style={{
-          background: appearance === "banking" ? "#071a3b" : mode === "light" ? "#ffffff" : "#182630",
+          background: appearance === "banking" ? (mode === "dark" ? "#071a3b" : "#071a3b") : mode === "light" ? "#ffffff" : "#182630",
           borderColor: appearance === "banking" ? "#071a3b" : mode === "light" ? "#e1e7eb" : "#31414b",
         }}
       >
@@ -113,7 +113,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
         </div>
       </header>
 
-      <main className="min-h-[calc(100dvh-132px)] p-4 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-28 text-[var(--bank-text)]">
+      <main className="min-h-[calc(100dvh-132px)] p-4 pb-28 sm:px-6 lg:px-8 lg:py-8 lg:pb-28" style={{ color: appearance === "banking" && mode === "dark" ? "#f8fafc" : appearance === "banking" ? "#0f172a" : "var(--bank-text)" }}>
         {children}
       </main>
 
