@@ -154,7 +154,18 @@ router.get("/customer/dashboard", requireCustomer, async (req, res) => {
   const [accounts, deposits, recentTransactions] = await Promise.all([
     pool.query('SELECT id,account_number AS "accountNumber",account_type AS "accountType",balance,currency,status,created_at AS "createdAt" FROM accounts WHERE website_id=$1 AND customer_id=$2 ORDER BY id', [websiteId, customer.id]),
     pool.query("SELECT id,amount,fee,net_amount,currency,method,status,reference,receipt_url,payment_instructions,receiving_bank_account_snapshot,created_at,session_expires_at FROM deposits WHERE website_id=$1 AND customer_id=$2 AND status='pending' AND receipt_url IS NULL AND (session_expires_at IS NULL OR session_expires_at > NOW()) ORDER BY created_at DESC LIMIT 10", [websiteId, customer.id]),
-    pool.query("SELECT t.id,t.transaction_type,t.direction,t.amount,t.gross_amount,t.fee,t.net_amount,t.currency,t.description,t.status,t.created_at,t.completed_at,t.metadata FROM transactions t JOIN accounts a ON a.id=t.account_id AND a.website_id=t.website_id WHERE t.website_id=$1 AND a.customer_id=$2 ORDER BY t.created_at DESC LIMIT 20", [websiteId, customer.id]),
+    pool.query(
+      "SELECT t.id,t.transaction_type,CASE WHEN t.direction IS NULL AND t.reference LIKE '%-IN' THEN 'incoming' ELSE t.direction END AS direction,t.amount,t.gross_amount,t.fee,t.net_amount,t.currency,t.description,t.status,t.created_at,t.completed_at,t.metadata," +
+      "sender_customer.first_name || ' ' || sender_customer.last_name AS sender_name," +
+      "COALESCE(receiver_customer.first_name || ' ' || receiver_customer.last_name,NULLIF(t.metadata #>> '{beneficiaryDetails,recipientAccountName}',''),NULLIF(tr.beneficiary_details->>'recipientAccountName',''),NULLIF(tr.beneficiary_details->>'accountName','')) AS receiver_name " +
+      "FROM transactions t JOIN accounts a ON a.id=t.account_id AND a.website_id=t.website_id " +
+      "LEFT JOIN transfers tr ON tr.website_id=t.website_id AND (t.reference=tr.reference OR t.reference=tr.reference || '-OUT' OR t.reference=tr.reference || '-IN') " +
+      "LEFT JOIN customers sender_customer ON sender_customer.id=tr.customer_id AND sender_customer.website_id=tr.website_id " +
+      "LEFT JOIN accounts receiver_account ON receiver_account.id=tr.to_account_id AND receiver_account.website_id=tr.website_id " +
+      "LEFT JOIN customers receiver_customer ON receiver_customer.id=receiver_account.customer_id AND receiver_customer.website_id=receiver_account.website_id " +
+      "WHERE t.website_id=$1 AND a.customer_id=$2 ORDER BY t.created_at DESC LIMIT 20",
+      [websiteId, customer.id],
+    ),
   ]);
   res.json({
     serverTime: new Date().toISOString(),
@@ -175,6 +186,9 @@ router.get("/customer/dashboard", requireCustomer, async (req, res) => {
       netAmount: row.net_amount ?? row.amount,
       currency: row.currency,
       description: row.description ?? null,
+      senderName: row.sender_name?.trim?.() || null,
+      receiverName: row.receiver_name?.trim?.() || null,
+      displayReference: /^ADM\+?/i.test(String(row.reference ?? "")) ? "Account adjustment" : row.reference,
       status: row.status,
       createdAt: row.created_at ? new Date(row.created_at).toISOString() : null,
       completedAt: row.completed_at ? new Date(row.completed_at).toISOString() : null,
