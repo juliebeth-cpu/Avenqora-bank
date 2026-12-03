@@ -132,7 +132,7 @@ export default function BankingAccountsPage() {
             </div>
             <div>
               <label className="text-sm text-slate-400 block mb-1">Description (optional)</label>
-              <Input value={description} onChange={(e) => setDescription(e.target.value)}
+              <Input required value={description} onChange={(e) => setDescription(e.target.value)}
                 placeholder="Enter description..." className="bg-slate-800 border-slate-700 text-white" />
             </div>
           </div>
