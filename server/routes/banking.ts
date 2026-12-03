@@ -152,6 +152,7 @@ const ensureScore = async (client: any, customerId: number) => {
 };
 const recordScoreOutcome = async (client: any, action: any, status: string, settledAt: Date) => {
   if (status !== "approved" && status !== "completed") return;
+  if (!["bill_payment", "zelle"].includes(String(action.action_type))) return;
   const score = await ensureScore(client, Number(action.customer_id));
   const exists = await client.query(
     "SELECT id FROM customer_credit_score_events WHERE website_id=$1 AND source_type='banking_customer_action' AND source_id=$2 AND event_type='payment_outcome' LIMIT 1",
@@ -167,6 +168,21 @@ const recordScoreOutcome = async (client: any, action: any, status: string, sett
     [websiteId, action.customer_id, score.id, action.id, status, delta, before, after, "Payment request " + action.reference + " settled successfully.", settledAt],
   );
   if (result.rowCount) {
+    await client.query("UPDATE customer_credit_scores SET score=$1,updated_at=$2 WHERE id=$3 AND website_id=$4", [after, settledAt, score.id, websiteId]);
+  }
+};
+const recordTransferScoreOutcome = async (client: any, transfer: any, settledAt: Date) => {
+  if (!await tableExists("customer_credit_scores") || !await tableExists("customer_credit_score_events")) return;
+  const score = await ensureScore(client, Number(transfer.customer_id));
+  const before = Number(score.score);
+  const after = Math.min(850, before + 3);
+  const delta = after - before;
+  if (delta <= 0) return;
+  const inserted = await client.query(
+    "INSERT INTO customer_credit_score_events (website_id,customer_id,credit_score_id,source_type,source_id,event_type,payment_status,points_delta,score_before,score_after,description,created_at) VALUES ($1,$2,$3,'banking_transfer',$4,'payment_outcome','completed',$5,$6,$7,$8,$9) ON CONFLICT (website_id,source_type,source_id,event_type) DO NOTHING RETURNING id",
+    [websiteId, transfer.customer_id, score.id, transfer.id, delta, before, after, "Successful transfer " + transfer.reference + ".", settledAt],
+  );
+  if (inserted.rowCount) {
     await client.query("UPDATE customer_credit_scores SET score=$1,updated_at=$2 WHERE id=$3 AND website_id=$4", [after, settledAt, score.id, websiteId]);
   }
 };
@@ -538,6 +554,7 @@ const settleBankingRequest = async (kind: "withdrawal" | "transfer", id: number,
       [ledgerStatus,reviewerId,approved,formatUnits(balanceBefore),formatUnits(balanceAfter),JSON.stringify({requestKind:kind,sourceId:id,requestStatus:status}),websiteId,accountId,reference,kind === "transfer",formatUnits(fee),formatUnits(netAmount)],
     );
     if (!ledger.rowCount) throw Object.assign(new Error(kind+" ledger was already settled"),{statusCode:409});
+    if (approved && kind === "transfer") await recordTransferScoreOutcome(client, request, new Date());
     if (approved && kind === "transfer" && request.transfer_type === "internal" && request.to_account_id) {
       const destinationResult = await client.query("SELECT * FROM accounts WHERE id=$1 AND website_id=$2 FOR UPDATE",[request.to_account_id,websiteId]);
       const destination = destinationResult.rows[0];
