@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
 import CustomerBrandLoader from "@/components/customer/customer-brand-loader";
-import { bankingDashboard, bankingGenerateTransactionReceipt, bankingGetTransaction } from "@/lib/banking-api";
+import { bankingListTransactionParties, bankingGenerateTransactionReceipt, bankingGetTransaction } from "@/lib/banking-api";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, FileText, ShieldCheck, WalletCards } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
@@ -27,7 +27,10 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const regional = getBankingRegionalConfig(customer);
   const money = (value: unknown, currency?: string | null) =>
     formatBankingAmount(value as number | string | null | undefined, currency, regional, { maximumFractionDigits: 4 });
-  const { data: dashboard } = useQuery({ queryKey: ["banking-dashboard"], queryFn: bankingDashboard });
+  const { data: transactionParties = [] } = useQuery({
+    queryKey: ["banking-transaction-parties"],
+    queryFn: bankingListTransactionParties,
+  });
   const { data: transaction, isLoading, isError, refetch } = useQuery({
     queryKey: ["banking-transaction", id],
     queryFn: () => bankingGetTransaction(id),
@@ -62,12 +65,13 @@ export default function BankingTransactionDetailPage({ params }: Props) {
 
   const incoming = transaction.direction === "incoming" || transaction.transactionType === "credit" || transaction.transactionType === "deposit";
   const successful = ["approved", "completed", "paid", "successful"].includes(String(transaction.status ?? "").toLowerCase());
-  const dashboardTransaction = (dashboard?.recentTransactions ?? []).find((item: any) => Number(item.id) === Number(transaction.id));
-  const counterpartyName = incoming ? dashboardTransaction?.senderName : dashboardTransaction?.receiverName;
+  const transactionParty = (transactionParties as any[]).find((item) => Number(item.id) === Number(transaction.id));
+  const counterpartyName = incoming ? transactionParty?.senderName : transactionParty?.receiverName;
   const transactionHeading = transaction.transactionType === "transfer" && typeof counterpartyName === "string" && counterpartyName.trim()
     ? `Transfer ${incoming ? "from" : "to"} ${counterpartyName.trim()}`
     : transaction.description || direction;
-  const displayReference = dashboardTransaction?.displayReference ?? transaction.displayReference ?? transaction.reference;
+  const displayReference = transactionParty?.displayReference ?? transaction.displayReference ??
+    (/^ADM\\+?/i.test(String(transaction.reference ?? "")) ? "Account adjustment" : transaction.reference);
   const transferDebit = transaction.transactionType === "transfer" && !incoming;
   const totalDebit = Number(transaction.totalDebit ?? (Number(transaction.grossAmount ?? transaction.amount) + Number(transaction.fee ?? 0)));
   const transactionDate = successful ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt;
