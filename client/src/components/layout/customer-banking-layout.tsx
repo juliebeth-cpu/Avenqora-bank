@@ -103,7 +103,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
             </Link>
             <Link
               href={`${base}/profile`}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--bank-muted)] transition-colors hover:bg-[var(--bank-surface-soft)]"
+              className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10", appearance === "banking" ? "text-white" : "text-[var(--bank-muted)]")}
               aria-label={t("Profile")}
               data-testid="link-banking-profile"
             >
@@ -151,13 +151,13 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
                 href={href}
                 className={cn(
                   "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-colors",
-                  "text-[var(--bank-muted)]",
-                  active && "text-[var(--bank-text)]",
+                  appearance === "banking" ? "text-slate-300" : "text-[var(--bank-muted)]",
+                  active && (appearance === "banking" ? "bg-[#263b5d] text-white" : "text-[var(--bank-text)]"),
                 )}
                 aria-current={active ? "page" : undefined}
                 data-testid={`link-bottom-nav-${href.split("/").at(-1)}`}
               >
-                <Icon className="h-5 w-5" style={{ color: active ? theme.accent : undefined }} />
+                <Icon className="h-5 w-5" style={{ color: active && appearance !== "banking" ? theme.accent : undefined }} />
                 <span className="max-w-full truncate text-[10px] font-semibold leading-none">{label}</span>
               </Link>
             );
