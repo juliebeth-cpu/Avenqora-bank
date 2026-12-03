@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowDownLeft, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Bell, ChevronRight,
+  ArrowDownLeft, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Bell, ChevronRight, CreditCard, ShoppingBag,
   Eye, EyeOff, FileText, RefreshCw, Send, Wallet,
 } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
@@ -56,8 +56,12 @@ interface ResumableDepositRecord {
 const QUERY_OPTS = { staleTime: 5_000, refetchInterval: 30_000, refetchIntervalInBackground: false };
 
 function transactionIcon(type?: string | null) {
-  if (type === "credit" || type === "deposit") return ArrowDownLeft;
-  if (type === "debit" || type === "withdrawal") return ArrowUpRight;
+  const normalized = String(type ?? "").toLowerCase().replace(/[- ]/g, "_");
+  if (["credit", "deposit", "cash_deposit"].includes(normalized)) return ArrowDownLeft;
+  if (["debit", "withdrawal", "cash_withdrawal"].includes(normalized)) return ArrowUpRight;
+  if (["bill_payment", "utility_payment", "payment"].includes(normalized)) return FileText;
+  if (["card", "card_payment", "atm", "atm_withdrawal"].includes(normalized)) return CreditCard;
+  if (["purchase", "shopping", "online_purchase"].includes(normalized)) return ShoppingBag;
   return ArrowLeftRight;
 }
 function displayType(value?: string | null) {
