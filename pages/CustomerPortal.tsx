@@ -100,6 +100,10 @@ export default function CustomerPortal({ onBack }: Props) {
     ]);
     if (sessionVersion !== customerSessionVersion.current || localStorage.getItem("customer_token") !== sessionToken) return;
     setWorkflowData({ accounts, transactions, records, plans, investments, positions, orders, properties, payments });
+    if (WEBSITE_CONFIG.type === "banking") {
+      const availableTypes = (WEBSITE_CONFIG.capabilities?.accountTypes ?? []).filter((type: string) => !accounts.some((item: any) => String(item.account_type ?? item.accountType) === type));
+      if (availableTypes.length && !availableTypes.includes(accountType)) setAccountType(availableTypes[0]);
+    }
     setReferralData(referrals);
     setKycSubmissions(Array.isArray(kyc) ? kyc : []);
     const pendingSubmission = Array.isArray(kyc) ? kyc.find((row: any) => ["pending", "more_info_requested"].includes(row.status)) : null;
@@ -516,7 +520,7 @@ export default function CustomerPortal({ onBack }: Props) {
                 <form onSubmit={submitWorkflow} style={{ background: "var(--theme-background)", borderRadius: 10, padding: "1rem", marginBottom: "1rem" }}>
                   <h3 style={{ color: "var(--theme-text)", margin: "0 0 0.75rem", fontSize: "1rem" }}>{WEBSITE_CONFIG.capabilities?.actionLabel ?? "Create a service request"}</h3>
                   {WEBSITE_CONFIG.type === "banking" && <select aria-label="Account type" value={accountType} onChange={e => setAccountType(e.target.value)} required style={{ ...inputStyle, marginBottom: 8 }}>
-                    {(WEBSITE_CONFIG.capabilities?.accountTypes ?? []).map((type: string) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
+                    {(WEBSITE_CONFIG.capabilities?.accountTypes ?? []).filter((type: string) => !workflowData.accounts.some((item: any) => String(item.account_type ?? item.accountType) === type)).map((type: string) => <option key={type} value={type}>{type.replaceAll("_", " ")}</option>)}
                   </select>}
                   {(WEBSITE_CONFIG.type === "investment" || WEBSITE_CONFIG.type === "real_estate") && <input placeholder={WEBSITE_CONFIG.type === "investment" ? "Plan ID" : "Property ID"} value={workflowId} onChange={e => setWorkflowId(e.target.value)} required style={{ ...inputStyle, marginBottom: 8 }} />}
                  {(WEBSITE_CONFIG.type === "forex" || WEBSITE_CONFIG.type === "crypto") && <input placeholder={WEBSITE_CONFIG.type === "forex" ? "Pair, e.g. EURUSD" : "Pair, e.g. BTC/USDT"} value={workflowSymbol} onChange={e => setWorkflowSymbol(e.target.value)} required style={{ ...inputStyle, marginBottom: 8 }} />}
