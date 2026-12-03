@@ -51,15 +51,15 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
 
   return (
     <div
-      className="customer-banking-shell min-h-[100dvh]"
+      className={cn("customer-banking-shell min-h-[100dvh]", appearance === "banking" && "bg-[#e4e8f0] text-slate-900")}
       data-mode={mode}
       style={{ "--bank-primary": theme.accent } as React.CSSProperties}
     >
       <header
         className="sticky top-0 z-30 border-b"
         style={{
-          background: mode === "light" ? "#ffffff" : "#182630",
-          borderColor: mode === "light" ? "#e1e7eb" : "#31414b",
+          background: appearance === "banking" ? "#071a3b" : mode === "light" ? "#ffffff" : "#182630",
+          borderColor: appearance === "banking" ? "#071a3b" : mode === "light" ? "#e1e7eb" : "#31414b",
         }}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -95,7 +95,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
           <div className="flex items-center gap-2">
             <Link
               href={`${base}/notifications`}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--bank-muted)] transition-colors hover:bg-[var(--bank-surface-soft)]"
+              className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10", appearance === "banking" ? "text-white" : "text-[var(--bank-muted)]")}
               aria-label={t("Notifications")}
               data-testid="link-banking-notifications"
             >
@@ -120,9 +120,9 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
       <nav
         className="fixed bottom-0 left-0 right-0 z-40 border-t"
         style={{
-          background: mode === "light" ? "#ffffff" : "#182630",
-          borderColor: mode === "light" ? "#e1e7eb" : "#31414b",
-          height: "calc(68px + env(safe-area-inset-bottom))",
+          background: appearance === "banking" ? "#071a3b" : mode === "light" ? "#ffffff" : "#182630",
+          borderColor: appearance === "banking" ? "#071a3b" : mode === "light" ? "#e1e7eb" : "#31414b",
+          height: "calc(76px + env(safe-area-inset-bottom))",
           paddingBottom: "env(safe-area-inset-bottom)",
           backdropFilter: "blur(12px)",
           WebkitBackdropFilter: "blur(12px)",
