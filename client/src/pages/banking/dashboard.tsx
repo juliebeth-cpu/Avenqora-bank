@@ -136,8 +136,6 @@ export default function BankingDashboardPage({ params }: Props) {
   const resumableDeposits: ResumableDepositRecord[] = (dashboard?.resumableDeposits ?? []).filter((deposit: ResumableDepositRecord) =>
     !deposit.sessionExpiresAt || new Date(deposit.sessionExpiresAt).getTime() > serverNow,
   );
-  const unreadCount = Number(dashboard?.unreadNotifications ?? 0);
-  const displayName = customer?.firstName || customer?.username || "there";
 
   return (
     <CustomerBankingLayout websiteUid={websiteUid} appearance="banking">
