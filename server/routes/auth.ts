@@ -175,6 +175,8 @@ router.post("/auth/customer/register", async (req, res) => {
   try {
     if (!capabilities.customerAccounts) { res.status(403).json({ error: "Customer accounts are not available for this website" }); return; }
      const { firstName, lastName, email, phone, password, country, termsAccepted, transactionPin, referralCode } = req.body ?? {};
+     const requestedAccountType = String(req.body?.accountType ?? "checking");
+     if (websiteType === "banking" && !capabilities.accountTypes.includes(requestedAccountType)) { res.status(400).json({ error: "Unsupported account type" }); return; }
      if (!firstName || !lastName || !email || !password || termsAccepted !== true) { res.status(400).json({ error: "Name, email, password, and terms acceptance are required" }); return; }
      if (String(password).length < 12) { res.status(400).json({ error: "Password must be at least 12 characters" }); return; }
      if (capabilities.country === "required" && !String(country ?? "").trim()) { res.status(400).json({ error: "Country is required" }); return; }
@@ -210,7 +212,11 @@ router.post("/auth/customer/register", async (req, res) => {
        status: capabilities.customerApproval ? "pending_approval" : "active",
        kycStatus: "not_submitted", emailVerified: true, createdAt: now, updatedAt: now,
     }).returning();
-     const notification = await sendStandaloneNotification({ customerId: customer!.id, recipient: customer!.email, firstName: customer!.firstName, event: "registration_welcome" });
+     if (websiteType === "banking" && await tableExists("accounts")) {
+      const accountNumber = BigInt("0x" + randomUUID().replace(/-/g, "")).toString().slice(-16);
+      await pool.query("INSERT INTO accounts (website_id,customer_id,account_number,account_type,balance,ledger_balance,currency,status,created_at,updated_at) VALUES ($1,$2,$3,$4,0,0,'USD','active',NOW(),NOW())", [websiteId, customer!.id, accountNumber, requestedAccountType]);
+    }
+    const notification = await sendStandaloneNotification({ customerId: customer!.id, recipient: customer!.email, firstName: customer!.firstName, event: "registration_welcome" });
      res.status(201).json({ id: customer!.id, email: customer!.email, firstName: customer!.firstName, notificationEmail: notification.email });
   } catch (err: any) {
     if (err.code === "23505") { res.status(409).json({ error: "Email already registered" }); return; }

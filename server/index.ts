@@ -17,6 +17,7 @@ import ownerContentRouter from "./routes/owner-content.js";
 import { mkdir, open, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { pool } from "./db.js";
+import { requireCustomer } from "./auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -116,6 +117,31 @@ app.use((req, res, next) => {
 app.use("/api", authRouter);
 app.use("/api/portal", portalRouter);
 app.use("/api/customer", customerRouter);
+app.post("/api/workflows/customer/accounts/request", requireCustomer, async (req: any, res) => {
+  try {
+    const customerId = Number(req.customer?.userId);
+    const customerResult = await pool.query("SELECT id,kyc_status FROM customers WHERE id=$1 AND website_id=10 AND status='active' LIMIT 1", [customerId]);
+    const customer = customerResult.rows[0];
+    if (!customer) { res.status(403).json({ error: "Customer account is not active" }); return; }
+    const requestedType = String(req.body?.accountType ?? "");
+    const allowedTypes = ["checking", "savings", "money_market", "fixed_deposit"];
+    if (!allowedTypes.includes(requestedType)) { res.status(400).json({ error: "Unsupported account type" }); return; }
+    const settingsResult = await pool.query("SELECT setting_value FROM website_settings WHERE website_id=10 AND setting_key='banking_settings' LIMIT 1").catch(() => ({ rows: [] }));
+    let settings: any = {};
+    try { settings = settingsResult.rows[0]?.setting_value ? JSON.parse(settingsResult.rows[0].setting_value) : {}; } catch {}
+    if ((settings.kycMode === "required") && customer.kyc_status !== "approved") {
+      res.status(403).json({ error: "Approved identity verification is required to open another account" }); return;
+    }
+    const existing = await pool.query("SELECT id FROM accounts WHERE website_id=10 AND customer_id=$1 AND account_type=$2 AND status='active' LIMIT 1", [customerId, requestedType]);
+    if (existing.rowCount) { res.status(409).json({ error: "You already have this account type" }); return; }
+    const accountNumber = BigInt("0x" + randomUUID().replace(/-/g, "")).toString().slice(-16);
+    const result = await pool.query("INSERT INTO accounts (website_id,customer_id,account_number,account_type,balance,ledger_balance,currency,status,created_at,updated_at) VALUES (10,$1,$2,$3,0,0,'USD','active',NOW(),NOW()) RETURNING *", [customerId, accountNumber, requestedType]);
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error("[customer account opening]", error);
+    res.status(500).json({ error: "Unable to open account right now" });
+  }
+});
 app.use("/api", depositsRouter);
 app.use("/api/email", emailRouter);
  app.use("/api/features", featureRouter);
