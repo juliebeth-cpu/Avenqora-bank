@@ -2,15 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowDownLeft, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Bell,
-  ChartNoAxesColumnIncreasing, ChevronRight, CircleDollarSign, CreditCard,
-  Eye, EyeOff, FileText, History, MessageSquare, RefreshCw, Send, Wallet,
-  type LucideIcon,
+  ArrowDownLeft, ArrowDownToLine, Bell, ChevronRight,
+  Eye, EyeOff, FileText, RefreshCw, Send, Wallet,
 } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
 import { useCustomerLocalization } from "@/lib/customer-localization";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
-import { bankingDashboard, bankingGetCreditScore, estimateBankingServerNow } from "@/lib/banking-api";
+import { bankingDashboard, estimateBankingServerNow } from "@/lib/banking-api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -120,12 +118,6 @@ export default function BankingDashboardPage({ params }: Props) {
     queryFn: bankingDashboard,
     ...QUERY_OPTS,
   });
-  const creditScoreQuery = useQuery({
-    queryKey: ["banking-credit-score"],
-    queryFn: bankingGetCreditScore,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
   const dashboard = dashboardQuery.data;
   useEffect(() => {
     const updateClock = () => setClockNow(estimateBankingServerNow(dashboard));
@@ -150,37 +142,9 @@ export default function BankingDashboardPage({ params }: Props) {
         maximumFractionDigits: 2,
       }).formatToParts(Number(primaryAccount.balance) || 0)
     : [];
-  const score = Number(creditScoreQuery.data?.score ?? 165);
-  const scoreProgress = Math.max(0, Math.min(100, ((score - 165) / 685) * 100));
   const unreadCount = Number(dashboard?.unreadNotifications ?? 0);
   const displayName = customer?.firstName || customer?.username || "there";
-  type QuickAction = {
-    key: string;
-    label: string;
-    icon: LucideIcon;
-    href?: string;
-    disabled?: boolean;
-    disabledLabel?: string;
-  };
-  const quickActions: Record<string, QuickAction> = {
-    bills: { key: "bills", label: "Pay Bills", icon: FileText, href: `${base}/actions/bill_payment` },
-    transfer: {
-      key: "transfer",
-      label: regional.region === "EUROPE" ? "Transfer" : "Transfer Money",
-      icon: ArrowLeftRight,
-      href: `${base}/transfer`,
-    },
-    zelle: { key: "zelle", label: "Zelle", icon: CircleDollarSign, href: `${base}/actions/zelle` },
-    deposit: { key: "deposit", label: "Deposit", icon: ArrowDownToLine, href: `${base}/deposit` },
-    "sending-order": { key: "sending-order", label: "Sending Order", icon: Send, href: `${base}/actions/sending_order` },
-    cards: { key: "cards", label: "Card", icon: CreditCard, href: `${base}/cards` },
-    message: { key: "message", label: "Message", icon: MessageSquare, href: `${base}/messages` },
-  };
-  const actions: QuickAction[] = regional.actionOrder.flatMap((key) => {
-    const action = quickActions[key];
-    return action ? [action] : [];
-  });
-  const additionalActions = actions.filter((action) => action.key !== "transfer");
+
 
   return (
     <CustomerBankingLayout websiteUid={websiteUid} appearance="banking">
