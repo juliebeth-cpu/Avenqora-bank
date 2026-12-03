@@ -63,7 +63,8 @@ export default function BankingTransactionDetailPage({ params }: Props) {
     );
   }
 
-  const incoming = transaction.direction === "incoming" || transaction.transactionType === "credit" || transaction.transactionType === "deposit";
+  const incoming = transaction.direction === "incoming" || transaction.transactionType === "credit" || transaction.transactionType === "deposit" ||
+    (transaction.transactionType === "transfer" && String(transaction.reference ?? "").endsWith("-IN"));
   const successful = ["approved", "completed", "paid", "successful"].includes(String(transaction.status ?? "").toLowerCase());
   const transactionParty = (transactionParties as any[]).find((item) => Number(item.id) === Number(transaction.id));
   const counterpartyName = incoming ? transactionParty?.senderName : transactionParty?.receiverName;
