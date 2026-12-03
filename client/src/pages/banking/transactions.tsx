@@ -123,6 +123,11 @@ export default function BankingTransactionsPage({ params }: Props) {
     (receipts as any[]).forEach((receipt) => lookup.set(`${receipt.transactionKind}:${receipt.sourceId}`, receipt));
     return lookup;
   }, [receipts]);
+  const dashboardTransactionLookup = useMemo(() => {
+    const lookup = new Map<number, any>();
+    (dashboard?.recentTransactions ?? []).forEach((item: any) => lookup.set(Number(item.id), item));
+    return lookup;
+  }, [dashboard?.recentTransactions]);
   const transferReceipts = useMemo(() => {
     const lookup = new Map<string, any>();
     (transfers as any[]).forEach((transfer) => {
@@ -132,7 +137,12 @@ export default function BankingTransactionsPage({ params }: Props) {
     return lookup;
   }, [receiptLookup, transfers]);
 
-  const visibleTransactions = (transactions as any[]).filter((item) =>
+  const enrichedTransactions = (transactions as any[]).map((item) => ({
+    ...item,
+    ...(dashboardTransactionLookup.get(Number(item.id)) ?? {}),
+    reference: item.reference,
+  }));
+  const visibleTransactions = enrichedTransactions.filter((item) =>
     search.trim()
       ? JSON.stringify(item).toLowerCase().includes(search.trim().toLowerCase())
       : true,
@@ -248,7 +258,7 @@ export default function BankingTransactionsPage({ params }: Props) {
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${incoming ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"}`}><Icon className="h-4 w-4" /></span>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-slate-200">{transactionTitle(item)}</span>
-                          <span className="mt-1 block truncate text-xs text-slate-500">{item.reference} · {item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
+                          <span className="mt-1 block truncate text-xs text-slate-500">{item.displayReference ?? item.reference} · {item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
                           <span className={`mt-1 flex items-center gap-1 text-[11px] font-semibold md:hidden ${statusClass(item.status)}`}>
                             {pending && <Pencil aria-label="Pending review" className="h-3 w-3 text-amber-300" />}
                             {pending ? "Pending" : String(item.status ?? "pending").toUpperCase()}
