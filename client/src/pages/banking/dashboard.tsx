@@ -135,21 +135,10 @@ export default function BankingDashboardPage({ params }: Props) {
   }, [dashboard?.serverTime, dashboard?.serverTimeMonotonicAnchorMs]);
   const serverNow = clockNow || estimateBankingServerNow(dashboard);
   const accounts: AccountRecord[] = dashboard?.accounts ?? [];
-  const primaryAccount = accounts[0];
-  const otherAccounts = accounts.slice(1);
   const transactions: TransactionRecord[] = (dashboard?.recentTransactions ?? []).slice(0, 3);
   const resumableDeposits: ResumableDepositRecord[] = (dashboard?.resumableDeposits ?? []).filter((deposit: ResumableDepositRecord) =>
     !deposit.sessionExpiresAt || new Date(deposit.sessionExpiresAt).getTime() > serverNow,
   );
-  const primaryCurrency = primaryAccount?.currency || regional.fallbackCurrency;
-  const balanceParts = primaryAccount
-    ? new Intl.NumberFormat(regional.locale, {
-        style: "currency",
-        currency: primaryCurrency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).formatToParts(Number(primaryAccount.balance) || 0)
-    : [];
   const score = Number(creditScoreQuery.data?.score ?? 165);
   const scoreProgress = Math.max(0, Math.min(100, ((score - 165) / 685) * 100));
   const unreadCount = Number(dashboard?.unreadNotifications ?? 0);
@@ -215,65 +204,44 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
         )}
 
-        <section
-          className="overflow-hidden rounded-2xl border border-white/15 px-4 py-4 text-white shadow-sm sm:rounded-3xl sm:px-6 sm:py-5"
-          style={{ background: "linear-gradient(135deg, color-mix(in srgb, var(--bank-accent, #2563eb) 68%, #17304f), #17304f)" }}
-          aria-label="Available balance"
-          data-testid="card-primary-balance"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-white/75">Available balance</p>
-              <p
-                className="mt-2 flex min-h-10 min-w-0 flex-wrap items-baseline gap-x-1 font-semibold tracking-tight tabular-nums"
-                aria-label={
-                  !primaryAccount
-                    ? "Balance unavailable"
-                    : balanceVisible
-                      ? formatBankingAmount(primaryAccount.balance, primaryCurrency, regional)
-                      : "Balance hidden"
-                }
-                data-testid="text-primary-balance"
-              >
-                {dashboardQuery.isLoading ? (
-                  <span className="text-3xl sm:text-4xl">—</span>
-                ) : !primaryAccount ? (
-                  <span className="text-base font-medium">No account available</span>
-                ) : balanceVisible ? (
-                  balanceParts.map((part, index) => (
-                    <span
-                      key={`${part.type}-${index}`}
-                      className={part.type === "currency" || part.type === "literal" ? "text-base font-medium text-white/85 sm:text-lg" : "text-3xl sm:text-4xl"}
-                    >
-                      {part.value}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-3xl tracking-[0.18em] sm:text-4xl" aria-label="Hidden balance">••••••</span>
-                )}
-              </p>
-              <p className="mt-2 truncate font-mono text-[10px] tracking-wide text-white/65 sm:text-[11px]">
-                {primaryAccount ? maskBankingAccount(primaryAccount.accountNumber) : "Your account details will appear here"}
-              </p>
-            </div>
+        <section aria-label="Customer accounts" data-testid="section-customer-accounts" className="space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="bank-title text-sm font-semibold">My Accounts</h2>
             <button
               type="button"
               onClick={() => setBalanceVisible((visible) => !visible)}
-              disabled={!primaryAccount || dashboardQuery.isLoading}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-not-allowed disabled:opacity-40"
-              aria-label={balanceVisible ? "Hide balance" : "Show balance"}
+              disabled={!accounts.length || dashboardQuery.isLoading}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bank-surface transition hover:border-[var(--bank-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bank-accent)] disabled:opacity-40"
+              aria-label={balanceVisible ? "Hide balances and account numbers" : "Show balances and account numbers"}
               aria-pressed={!balanceVisible}
               data-testid="button-toggle-balance"
             >
               {balanceVisible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
             </button>
           </div>
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/20 pt-3 text-xs">
-            <span className="text-white/70">Account status</span>
-            <span className="font-semibold capitalize">
-              {String((customer as any)?.status ?? "active").replace(/[_-]/g, " ")}
-            </span>
-          </div>
+          {dashboardQuery.isLoading ? (
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              {[0, 1].map((item) => <div key={item} className="bank-surface h-28 animate-pulse rounded-2xl border" />)}
+            </div>
+          ) : accounts.length ? (
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              {accounts.map((account) => (
+                <article key={account.id} className="bank-surface min-w-0 rounded-2xl border p-3 sm:p-4" data-testid={`card-account-${account.id}`}>
+                  <p className="bank-muted truncate text-[11px] font-semibold uppercase tracking-wide">{displayType(account.accountType)} Account</p>
+                  <p className="bank-title mt-2 break-words text-xl font-black tracking-tight tabular-nums sm:text-2xl" data-testid={`text-account-balance-${account.id}`}>
+                    {balanceVisible
+                      ? formatBankingAmount(account.balance, account.currency || regional.fallbackCurrency, regional)
+                      : "••••••"}
+                  </p>
+                  <p className="bank-muted mt-2 break-all font-mono text-[10px] tracking-wide" data-testid={`text-account-number-${account.id}`}>
+                    {balanceVisible ? (account.accountNumber || "Account number unavailable") : "••••••••••••"}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="bank-surface rounded-2xl border p-4 text-sm bank-muted">No accounts are available yet.</div>
+          )}
         </section>
 
         <section className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Primary banking actions">
