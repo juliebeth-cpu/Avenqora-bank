@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowDownLeft, ArrowDownToLine, Bell, ChevronRight,
+  ArrowDownLeft, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Bell, ChevronRight,
   Eye, EyeOff, FileText, RefreshCw, Send, Wallet,
 } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
