@@ -57,10 +57,10 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
   }
   if (payload.userType !== "admin" || payload.preAuth === true || payload.websiteId !== WEBSITE_ID) { res.status(403).json({ error: "Forbidden" }); return; }
   void pool.query("SELECT role,status FROM admins WHERE id=$1 LIMIT 1", [payload.userId]).then((result: { rows: Array<{ role: string; status: string }> }) => {
-    const { rows } = result;
-    const admin = rows[0];
-    if (!admin || admin.status !== "active" || admin.role === "owner") { res.status(403).json({ error: "Forbidden" }); return; }
-    if (req.method !== "GET" && !["admin", "support"].includes(String(admin.role))) {
+    const admin = result.rows[0];
+    if (!admin || admin.status !== "active") { res.status(403).json({ error: "Forbidden" }); return; }
+    // Owners retain full control. Only explicitly read-only staff roles are blocked from writes.
+    if (req.method !== "GET" && !["owner", "admin", "support"].includes(String(admin.role))) {
       res.status(403).json({ error: "Read-only administrator" });
       return;
     }
