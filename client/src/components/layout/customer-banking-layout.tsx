@@ -2,16 +2,11 @@ import { useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useBankingAuth } from "@/lib/banking-auth";
 import WebsiteLogo from "@/components/website-logo";
-import {
-  LayoutDashboard, ArrowDownCircle, ArrowUpCircle, ArrowLeftRight,
-  FileText, CreditCard, Bell, User, Shield, LogOut, Menu, MessageSquare,
-  ChevronRight, Building2, Users, Landmark, FileBarChart, Settings, Receipt,
-} from "lucide-react";
+import { LayoutDashboard, FileText, CreditCard, Bell, User, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { makeTheme } from "@/lib/make-theme";
 import CustomerBrandLoader from "@/components/customer/customer-brand-loader";
 import { useCustomerLocalization } from "@/lib/customer-localization";
-import { getBankingRegionalConfig } from "@/lib/banking-region";
 import { useQuery } from "@tanstack/react-query";
 import { publicInfo } from "@/lib/portal-api";
 import { useWebsiteTheme } from "@/lib/website-theme";
@@ -27,7 +22,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
   const { customer } = useBankingAuth();
   const { mode } = useWebsiteTheme();
   const { t } = useCustomerLocalization();
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
   const brandQuery = useQuery({
     queryKey: ["website-theme", websiteUid],
     queryFn: () => publicInfo(websiteUid),
@@ -41,7 +36,6 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
     () => makeTheme(brand?.primaryColor ?? customer?.primaryColor ?? "#2563eb"),
     [brand?.primaryColor, customer?.primaryColor],
   );
-  const regional = useMemo(() => getBankingRegionalConfig(customer), [customer]);
 
 
   if (!customer) return <CustomerBrandLoader websiteUid={websiteUid} fullScreen label="Loading customer portal" />;
