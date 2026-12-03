@@ -131,14 +131,14 @@ export default function BankingAccountsPage() {
                 placeholder="0.00" className="bg-slate-800 border-slate-700 text-white" />
             </div>
             <div>
-              <label className="text-sm text-slate-400 block mb-1">Description (optional)</label>
+              <label className="text-sm text-slate-400 block mb-1">Description</label>
               <Input value={description} onChange={(e) => setDescription(e.target.value)}
-                placeholder="Enter description..." className="bg-slate-800 border-slate-700 text-white" />
+                maxLength={160} required placeholder="e.g. Funding" className="bg-slate-800 border-slate-700 text-white" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)} className="border-slate-700 text-slate-300">Cancel</Button>
-            <Button onClick={() => actionMutation.mutate()} disabled={actionMutation.isPending || !amount || parseFloat(amount) <= 0}
+            <Button onClick={() => actionMutation.mutate()} disabled={actionMutation.isPending || !amount || parseFloat(amount) <= 0 || !description.trim()}
               className={action === "fund" ? "bg-green-600 hover:bg-green-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}>
               Confirm {action === "fund" ? "Fund" : "Debit"}
             </Button>
