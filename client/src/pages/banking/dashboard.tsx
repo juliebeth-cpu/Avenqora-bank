@@ -182,16 +182,16 @@ export default function BankingDashboardPage({ params }: Props) {
         </section>
 
         <section className="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Quick banking actions" data-testid="section-quick-actions">
-          <Link href={`${base}/transfer`} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-send">
+          <Link href={`${base}/transfer`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-send">
             <ArrowUpRight className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Send</span>
           </Link>
-          <button type="button" onClick={() => setReceiveOpen(true)} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center text-[var(--bank-text)] transition hover:border-[var(--bank-accent)]" aria-haspopup="dialog" data-testid="button-quick-action-request">
+          <button type="button" onClick={() => setReceiveOpen(true)} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" aria-haspopup="dialog" data-testid="button-quick-action-request">
             <ArrowDownLeft className="h-6 w-6" /><span className="text-sm font-semibold">Request</span>
           </button>
-          <Link href={`${base}/actions/bill_payment`} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-pay-bill">
+          <Link href={`${base}/actions/bill_payment`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-pay-bill">
             <FileText className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Pay Bill</span>
           </Link>
-          <Link href={`${base}/deposit`} className="bank-surface flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-deposit">
+          <Link href={`${base}/deposit`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-deposit">
             <ArrowDownToLine className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Deposit</span>
           </Link>
         </section>
@@ -226,8 +226,8 @@ export default function BankingDashboardPage({ params }: Props) {
 
         <section className="overflow-hidden rounded-2xl border-0 bg-transparent" aria-labelledby="recent-activity-heading" data-testid="card-recent-transactions">
           <div className="flex items-center justify-between px-1 pb-3 pt-1 sm:px-1">
-            <h2 id="recent-activity-heading" className="bank-title text-sm font-semibold">Recent transactions</h2>
-            <Link href={`${base}/transactions`} className="bank-accent flex min-h-8 items-center gap-1 text-xs font-semibold hover:opacity-75" data-testid="link-view-all-transactions">
+            <h2 id="recent-activity-heading" className="text-sm font-bold text-slate-900">Recent transactions</h2>
+            <Link href={`${base}/transactions`} className="flex min-h-8 items-center gap-1 text-xs font-semibold text-blue-700 hover:opacity-75" data-testid="link-view-all-transactions">
               View all <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
