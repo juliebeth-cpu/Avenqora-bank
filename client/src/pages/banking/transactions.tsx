@@ -5,6 +5,7 @@ import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
 import CustomerBrandLoader from "@/components/customer/customer-brand-loader";
 import {
   bankingDashboard,
+  bankingListTransactionParties,
   bankingListTransactions,
   bankingListReceipts,
   bankingListTransfers,
@@ -96,6 +97,11 @@ export default function BankingTransactionsPage({ params }: Props) {
     queryFn: bankingDashboard,
   });
   const accounts: any[] = dashboard?.accounts ?? [];
+  const { data: transactionParties = [] } = useQuery({
+    queryKey: ["banking-transaction-parties"],
+    queryFn: bankingListTransactionParties,
+    refetchInterval: 30_000,
+  });
   const { data: receipts = [] } = useQuery({
     queryKey: ["banking-receipts"],
     queryFn: bankingListReceipts,
@@ -123,11 +129,11 @@ export default function BankingTransactionsPage({ params }: Props) {
     (receipts as any[]).forEach((receipt) => lookup.set(`${receipt.transactionKind}:${receipt.sourceId}`, receipt));
     return lookup;
   }, [receipts]);
-  const dashboardTransactionLookup = useMemo(() => {
+  const transactionPartyLookup = useMemo(() => {
     const lookup = new Map<number, any>();
-    (dashboard?.recentTransactions ?? []).forEach((item: any) => lookup.set(Number(item.id), item));
+    (transactionParties as any[]).forEach((item) => lookup.set(Number(item.id), item));
     return lookup;
-  }, [dashboard?.recentTransactions]);
+  }, [transactionParties]);
   const transferReceipts = useMemo(() => {
     const lookup = new Map<string, any>();
     (transfers as any[]).forEach((transfer) => {
@@ -139,7 +145,7 @@ export default function BankingTransactionsPage({ params }: Props) {
 
   const enrichedTransactions = (transactions as any[]).map((item) => ({
     ...item,
-    ...(dashboardTransactionLookup.get(Number(item.id)) ?? {}),
+    ...(transactionPartyLookup.get(Number(item.id)) ?? {}),
     reference: item.reference,
   }));
   const visibleTransactions = enrichedTransactions.filter((item) =>
@@ -258,7 +264,7 @@ export default function BankingTransactionsPage({ params }: Props) {
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${incoming ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"}`}><Icon className="h-4 w-4" /></span>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-slate-200">{transactionTitle(item)}</span>
-                          <span className="mt-1 block truncate text-xs text-slate-500">{item.displayReference ?? item.reference} · {item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
+                          <span className="mt-1 block truncate text-xs text-slate-500">{item.displayReference ?? (/^ADM\\+?/i.test(String(item.reference ?? "")) ? "Account adjustment" : item.reference)} · {item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
                           <span className={`mt-1 flex items-center gap-1 text-[11px] font-semibold md:hidden ${statusClass(item.status)}`}>
                             {pending && <Pencil aria-label="Pending review" className="h-3 w-3 text-amber-300" />}
                             {pending ? "Pending" : String(item.status ?? "pending").toUpperCase()}
