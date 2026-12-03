@@ -197,6 +197,29 @@ router.get("/customer/dashboard", requireCustomer, async (req, res) => {
   });
 });
 
+router.get("/customer/transaction-parties", requireCustomer, async (req, res) => {
+  const customer = await getCustomer(req, res);
+  if (!customer) return;
+  const result = await pool.query(
+    "SELECT t.id,t.reference," +
+    "sender_customer.first_name || ' ' || sender_customer.last_name AS sender_name," +
+    "COALESCE(receiver_customer.first_name || ' ' || receiver_customer.last_name,NULLIF(t.metadata #>> '{beneficiaryDetails,recipientAccountName}',''),NULLIF(tr.beneficiary_details->>'recipientAccountName',''),NULLIF(tr.beneficiary_details->>'accountName','')) AS receiver_name " +
+    "FROM transactions t JOIN accounts a ON a.id=t.account_id AND a.website_id=t.website_id " +
+    "LEFT JOIN transfers tr ON tr.website_id=t.website_id AND (t.reference=tr.reference OR t.reference=tr.reference || '-OUT' OR t.reference=tr.reference || '-IN') " +
+    "LEFT JOIN customers sender_customer ON sender_customer.id=tr.customer_id AND sender_customer.website_id=tr.website_id " +
+    "LEFT JOIN accounts receiver_account ON receiver_account.id=tr.to_account_id AND receiver_account.website_id=tr.website_id " +
+    "LEFT JOIN customers receiver_customer ON receiver_customer.id=receiver_account.customer_id AND receiver_customer.website_id=receiver_account.website_id " +
+    "WHERE t.website_id=$1 AND a.customer_id=$2 ORDER BY t.created_at DESC,t.id DESC LIMIT 1000",
+    [websiteId, customer.id],
+  );
+  res.json(result.rows.map((row: any) => ({
+    id: Number(row.id),
+    senderName: row.sender_name?.trim?.() || null,
+    receiverName: row.receiver_name?.trim?.() || null,
+    displayReference: /^ADM\\+?/i.test(String(row.reference ?? "")) ? "Account adjustment" : row.reference,
+  })));
+});
+
 router.get("/customer/deposit-methods", requireCustomer, async (req, res) => {
   if (!await getCustomer(req, res)) return;
   res.json((await getBankingSettings()).depositMethods);
