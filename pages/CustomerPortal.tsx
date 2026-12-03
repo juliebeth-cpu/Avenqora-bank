@@ -181,7 +181,7 @@ export default function CustomerPortal({ onBack }: Props) {
     try {
       const res = await fetch("/api/auth/customer/register", {
         method: "POST", headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ firstName, lastName, email, password, country, transactionPin, termsAccepted, referralCode: new URLSearchParams(window.location.search).get("ref") }),
+         body: JSON.stringify({ firstName, lastName, email, password, country, transactionPin, termsAccepted, accountType, referralCode: new URLSearchParams(window.location.search).get("ref") }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Registration failed"); return; }
@@ -554,19 +554,23 @@ export default function CustomerPortal({ onBack }: Props) {
                  <label style={{ display: "block", color: "var(--theme-mutedText)", marginBottom: 10 }}>Selfie (optional)<input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={e => setKycFiles((value: any) => ({ ...value, selfie: e.target.files?.[0] }))} style={{ display: "block", marginTop: 4 }} /></label>
                  <button type="submit" disabled={loading} style={btnStyle}>{loading ? "Uploading…" : "Submit identity documents"}</button>
                </form>}
-               {workflowData.accounts?.length > 0 && <div style={{ background: "var(--theme-background)", borderRadius: 10, padding: "1rem", marginBottom: 12 }}><h3 style={{ color: "var(--theme-text)", margin: "0 0 .5rem", fontSize: "1rem" }}>Your accounts</h3>{workflowData.accounts.map((item: any) => {
-                 const balance = Number(item.balance);
-                 let balanceParts: Intl.NumberFormatPart[] = [];
-                  try {
+               {workflowData.accounts?.length > 0 && <section style={{ marginBottom: 16 }}>
+                <h3 style={{ color: "var(--theme-text)", margin: "0 0 .75rem", fontSize: "1rem" }}>My Accounts</h3>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+                  {workflowData.accounts.map((item: any) => {
+                    const balance = Number(item.balance);
                     const currency = String(item.currency ?? "USD").trim().toUpperCase();
-                    if (WEBSITE_CONFIG.type === "banking" && Number.isFinite(balance) && currency) {
-                      balanceParts = new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: 0, maximumFractionDigits: 3 }).formatToParts(balance);
-                    }
-                  } catch {}
-                  const currencyPart = balanceParts.find(part => part.type === "currency");
-                  const numberParts = balanceParts.filter(part => part.type !== "currency" && part.type !== "literal");
-                  return <p key={item.id} style={{ color: "var(--theme-text)", margin: ".35rem 0" }}>{item.account_number ?? item.accountNumber} · {balanceParts.length ? <><span style={{ fontSize: ".7em", fontWeight: 500, verticalAlign: "baseline" }}>{currencyPart?.value}</span>{" "}{numberParts.map((part, index) => <span key={index} style={{ fontSize: "4em", fontWeight: 900, verticalAlign: "baseline" }}>{part.value}</span>)}</> : <>{formatCurrencySymbolFirst(balance, item.currency, 0)}</>}</p>;
-               })}</div>}
+                    const type = String(item.account_type ?? item.accountType ?? "checking").replaceAll("_", " ");
+                    const label = type.replace(/\b\w/g, (letter: string) => letter.toUpperCase()) + " Account";
+                    const number = String(item.account_number ?? item.accountNumber ?? "");
+                    return <div key={item.id} style={{ minWidth: 0, background: "var(--theme-background)", border: "1px solid var(--theme-border)", borderRadius: 12, padding: "1rem" }}>
+                      <div style={{ color: "var(--theme-mutedText)", fontSize: ".78rem", fontWeight: 600 }}>{label}</div>
+                      <div style={{ color: "var(--theme-text)", fontSize: "clamp(1.25rem, 4vw, 1.8rem)", fontWeight: 900, letterSpacing: "-.035em", lineHeight: 1.25, overflowWrap: "anywhere", margin: ".45rem 0" }}>{formatCurrencySymbolFirst(balance, currency, 2)}</div>
+                      <div style={{ color: "var(--theme-mutedText)", fontSize: ".75rem" }}>Account •••• {number.slice(-4)}</div>
+                    </div>;
+                  })}
+                </div>
+              </section>}
                 {WEBSITE_CONFIG.type === "banking" && <div style={{ background: "var(--theme-background)", borderRadius: 10, padding: "1rem", marginBottom: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
                     <h3 style={{ color: "var(--theme-text)", margin: 0, fontSize: "1rem" }}>Online Banking receipts</h3>
@@ -647,6 +651,7 @@ export default function CustomerPortal({ onBack }: Props) {
                 <input type="text" placeholder="First name" value={firstName} onChange={e => setFirstName(e.target.value)} required style={{ ...inputStyle, marginBottom: 10 }} />
                 <input type="text" placeholder="Last name" value={lastName} onChange={e => setLastName(e.target.value)} required style={{ ...inputStyle, marginBottom: 10 }} />
                  {WEBSITE_CONFIG.capabilities?.country !== "hidden" && <input type="text" placeholder={WEBSITE_CONFIG.capabilities?.country === "required" ? "Country (required)" : "Country (optional)"} value={country} onChange={e => setCountry(e.target.value)} required={WEBSITE_CONFIG.capabilities?.country === "required"} style={{ ...inputStyle, marginBottom: 10 }} />}
+                 {WEBSITE_CONFIG.type === "banking" && <select aria-label="Choose your account type" value={accountType} onChange={e => setAccountType(e.target.value)} required style={{ ...inputStyle, marginBottom: 10 }}>{(WEBSITE_CONFIG.capabilities?.accountTypes ?? ["checking","savings"]).map((type: string) => <option key={type} value={type}>{type.replaceAll("_", " ")} Account</option>)}</select>}
                  {WEBSITE_CONFIG.capabilities?.transactionPin && <input inputMode="numeric" pattern="[0-9]{4,6}" placeholder="Transaction PIN (4-6 digits)" value={transactionPin} onChange={e => setTransactionPin(e.target.value)} required style={{ ...inputStyle, marginBottom: 10 }} />}
                   <label style={{ display: "flex", gap: 8, alignItems: "flex-start", color: "var(--theme-text)", fontSize: ".8rem", marginBottom: 10 }}><input type="checkbox" checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} required /> I accept the Terms & Conditions and Privacy Policy.</label>
               </>
