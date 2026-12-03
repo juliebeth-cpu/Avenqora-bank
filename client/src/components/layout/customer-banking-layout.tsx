@@ -84,7 +84,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
             )}
             {bankName && <span className="min-w-0">
               <span
-                className="block truncate text-sm font-semibold text-[var(--bank-text)]"
+                className={cn("block truncate text-sm font-semibold", appearance === "banking" ? "text-white" : "text-[var(--bank-text)]")}
                 data-testid="text-banking-brand"
               >
                 {bankName}
@@ -122,6 +122,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
         style={{
           background: appearance === "banking" ? "#071a3b" : mode === "light" ? "#ffffff" : "#182630",
           borderColor: appearance === "banking" ? "#071a3b" : mode === "light" ? "#e1e7eb" : "#31414b",
+          borderRadius: appearance === "banking" ? "22px 22px 0 0" : undefined,
           height: "calc(76px + env(safe-area-inset-bottom))",
           paddingBottom: "env(safe-area-inset-bottom)",
           backdropFilter: "blur(12px)",
