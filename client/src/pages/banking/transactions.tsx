@@ -22,14 +22,14 @@ interface Props { params: { websiteUid: string } }
 
 const LIMIT = 20;
 
-function directionLabel(direction: string | undefined, type: string | undefined) {
-  if (direction === "incoming" || type === "credit" || type === "deposit") return "Incoming";
+function directionLabel(direction: string | undefined, type: string | undefined, reference?: string) {
+  if (direction === "incoming" || type === "credit" || type === "deposit" || (type === "transfer" && !direction && String(reference ?? "").endsWith("-IN"))) return "Incoming";
   if (direction === "outgoing" || type === "debit" || type === "withdrawal") return "Outgoing";
   return "Transfer";
 }
 
-function directionIcon(direction: string | undefined, type: string | undefined) {
-  const label = directionLabel(direction, type);
+function directionIcon(direction: string | undefined, type: string | undefined, reference?: string) {
+  const label = directionLabel(direction, type, reference);
   return label === "Incoming" ? ArrowDownLeft : label === "Outgoing" ? ArrowUpRight : ArrowLeftRight;
 }
 
@@ -41,7 +41,7 @@ function statusClass(status: string | undefined) {
 
 function transactionTitle(item: any) {
   if (item.transactionType === "transfer") {
-    const incoming = directionLabel(item.direction, item.transactionType) === "Incoming";
+    const incoming = directionLabel(item.direction, item.transactionType, item.reference) === "Incoming";
     const party = incoming ? item.sender : item.receiver;
     const name = party?.name ?? (incoming ? item.senderName : item.receiverName);
     if (typeof name === "string" && name.trim()) return `Transfer ${incoming ? "from" : "to"} ${name.trim()}`;
@@ -254,7 +254,7 @@ export default function BankingTransactionsPage({ params }: Props) {
               </div>
               <div className="divide-y divide-slate-700/50">
                 {visibleTransactions.map((item: any) => {
-                  const Icon = directionIcon(item.direction, item.transactionType);
+                  const Icon = directionIcon(item.direction, item.transactionType, item.reference);
                   const incoming = directionLabel(item.direction, item.transactionType) === "Incoming";
                   const pending = String(item.status ?? "").toLowerCase() === "pending";
                   const receipt = getReceipt(item);
