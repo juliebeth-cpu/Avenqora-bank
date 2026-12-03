@@ -276,92 +276,19 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
         </section>
 
-        <section className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Primary banking actions">
-          <Link
-            href={`${base}/transfer`}
-            className="bank-surface flex min-h-[78px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-center transition hover:border-[var(--bank-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bank-accent)] sm:min-h-[84px]"
-            data-testid="link-quick-action-transfer"
-          >
-            <ArrowUpRight className="h-5 w-5 bank-title" />
-            <span className="text-xs font-semibold">Transfer</span>
+        <section className="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Quick actions">
+          <Link href={`${base}/transfer`} className="bank-surface flex min-h-[112px] flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-send">
+            <Send className="h-7 w-7 bank-title" /><span className="text-sm font-semibold">Send</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => setReceiveOpen(true)}
-            className="bank-surface flex min-h-[78px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-center text-[var(--bank-text)] transition hover:border-[var(--bank-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bank-accent)] sm:min-h-[84px]"
-            aria-haspopup="dialog"
-            data-testid="button-quick-action-receive"
-          >
-            <ArrowDownLeft className="h-5 w-5" />
-            <span className="text-xs font-semibold">Receive</span>
+          <button type="button" onClick={() => setReceiveOpen(true)} className="bank-surface flex min-h-[112px] flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-4 text-center text-[var(--bank-text)] transition hover:border-[var(--bank-accent)]" aria-haspopup="dialog" data-testid="button-quick-action-request">
+            <ArrowDownLeft className="h-7 w-7" /><span className="text-sm font-semibold">Request</span>
           </button>
-          <Link
-            href={`${base}/transactions`}
-            className="bank-surface flex min-h-[78px] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-center transition hover:border-[var(--bank-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bank-accent)] sm:min-h-[84px]"
-            data-testid="link-quick-action-history"
-          >
-            <History className="h-5 w-5 bank-title" />
-            <span className="text-xs font-semibold">History</span>
+          <Link href={`${base}/actions/bill_payment`} className="bank-surface flex min-h-[112px] flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-pay-bill">
+            <FileText className="h-7 w-7 bank-title" /><span className="text-sm font-semibold">Pay Bill</span>
           </Link>
-        </section>
-
-        {additionalActions.length > 0 && (
-          <section aria-labelledby="additional-actions-heading">
-            <h2 id="additional-actions-heading" className="bank-title mb-2 text-xs font-semibold uppercase tracking-wide">More banking actions</h2>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
-              {additionalActions.map(({ key, label, icon: Icon, href, disabled, disabledLabel }) => {
-                const content = (
-                  <>
-                    <span className="bank-soft flex h-9 w-9 items-center justify-center rounded-xl bank-accent"><Icon className="h-[18px] w-[18px]" /></span>
-                    <span className="mt-2 text-center text-[10px] font-semibold leading-tight sm:text-xs">{label}</span>
-                    {disabled && <span className="mt-1 text-[9px] font-medium leading-tight text-amber-700">{disabledLabel ?? "Unavailable"}</span>}
-                  </>
-                );
-                return disabled ? (
-                  <button key={key} type="button" disabled aria-disabled="true" title={`${label}: ${disabledLabel ?? "Unavailable"}`} className="bank-surface flex min-h-[82px] min-w-0 flex-col items-center justify-center rounded-2xl border px-1.5 py-3 text-[var(--bank-muted)] opacity-75" data-testid={`button-quick-action-${key}-disabled`}>
-                    {content}
-                  </button>
-                ) : (
-                  <Link key={key} href={href!} className="bank-surface flex min-h-[82px] min-w-0 flex-col items-center justify-center rounded-2xl border px-1.5 py-3 text-[var(--bank-text)] transition-transform hover:-translate-y-0.5" data-testid={`link-quick-action-${key}`}>
-                    {content}
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <section className="bank-surface rounded-2xl border p-4 sm:p-5" aria-labelledby="credit-score-heading">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 id="credit-score-heading" className="bank-title text-sm font-semibold">Credit score</h2>
-              <p className="bank-title mt-2 text-2xl font-bold tabular-nums">
-                {creditScoreQuery.isError ? "Unavailable" : creditScoreQuery.isLoading ? "—" : score}
-              </p>
-            </div>
-            <Link
-              href={`${base}/credit-score`}
-              className="bank-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--bank-surface-soft)] transition hover:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bank-accent)]"
-              aria-label="View credit score details"
-              data-testid="link-credit-score-details"
-            >
-              <ChartNoAxesColumnIncreasing className="h-5 w-5" />
-            </Link>
-          </div>
-          {!creditScoreQuery.isError && (
-            <div className="mt-3">
-              <div
-                className="h-2.5 overflow-hidden rounded-full bg-[var(--bank-surface-soft)]"
-                role="progressbar"
-                aria-label="Credit score range"
-                aria-valuemin={165}
-                aria-valuemax={850}
-                aria-valuenow={creditScoreQuery.isLoading ? 165 : score}
-              >
-                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${creditScoreQuery.isLoading ? 0 : scoreProgress}%` }} />
-              </div>
-            </div>
-          )}
+          <Link href={`${base}/deposit`} className="bank-surface flex min-h-[112px] flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-4 text-center transition hover:border-[var(--bank-accent)]" data-testid="link-quick-action-deposit">
+            <ArrowDownToLine className="h-7 w-7 bank-title" /><span className="text-sm font-semibold">Deposit</span>
+          </Link>
         </section>
 
         {resumableDeposits.length > 0 && (
