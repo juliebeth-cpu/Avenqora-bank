@@ -8,7 +8,8 @@ import { useCustomerLocalization } from "@/lib/customer-localization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Lock } from "lucide-react";
+import { Lock, CreditCard, Settings, FileText, Bell, Landmark, Users, Receipt } from "lucide-react";
+import { Link } from "wouter";
 import LockedCustomerInformation, { fileToDataUrl } from "@/components/customer/LockedCustomerInformation";
 
 interface Props { params: { websiteUid: string } }
@@ -76,6 +77,29 @@ export default function BankingProfilePage({ params }: Props) {
             </div>
           </div>
         </div>
+
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Banking services</h2>
+            <p className="mt-1 text-sm text-slate-400">Manage your banking tools and account preferences.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: "Credit Score", href: `${"/banking/" + websiteUid}/credit-score`, icon: CreditCard },
+              { label: "Settings", href: `${"/banking/" + websiteUid}/settings`, icon: Settings },
+              { label: "Statements", href: `${"/banking/" + websiteUid}/statements`, icon: FileText },
+              { label: "Notifications", href: `${"/banking/" + websiteUid}/notifications`, icon: Bell },
+              { label: "Loans", href: `${"/banking/" + websiteUid}/loans`, icon: Landmark },
+              { label: "Beneficiaries", href: `${"/banking/" + websiteUid}/beneficiaries`, icon: Users },
+              { label: "Receipts", href: `${"/banking/" + websiteUid}/receipts`, icon: Receipt },
+              { label: "Bank Cards", href: `${"/banking/" + websiteUid}/cards`, icon: CreditCard },
+            ].map(({ label, href, icon: Icon }) => (
+              <Link key={label} href={href} className="flex min-h-16 items-center gap-3 rounded-xl border border-slate-700/60 bg-slate-800/60 px-4 py-3 text-sm font-medium text-white transition hover:border-blue-500/60">
+                <Icon className="h-5 w-5 shrink-0 text-blue-400" />{label}
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <LockedCustomerInformation customer={{ ...(me ?? customer), ...(Array.isArray(kyc) ? kyc[0] : kyc), kycAddress: Array.isArray(kyc) ? kyc[0]?.address : kyc?.address }} onPhotoChange={(file) => photoMutation.mutate(file)} photoSaving={photoMutation.isPending} />
 
