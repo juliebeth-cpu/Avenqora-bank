@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
@@ -59,6 +60,21 @@ export default function BankingProfilePage({ params }: Props) {
           <p className="text-slate-400 text-sm mt-1">{t("View your account information and security settings")}</p>
         </div>
 
+        <section aria-labelledby="profile-services-heading" className="space-y-3">
+          <h2 id="profile-services-heading" className="text-white font-semibold">Banking services</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              ["Credit score", "credit-score"], ["Beneficiaries", "beneficiaries"],
+              ["Loans", "loans"], ["Statements", "statements"],
+              ["Messages", "messages"], ["Notifications", "notifications"],
+              ["Receipts", "receipts"], ["Settings", "settings"],
+            ].map(([label, path]) => (
+              <Link key={path} href={`/banking/${websiteUid}/${path}`} className="rounded-xl border border-slate-700/60 bg-slate-800/60 px-4 py-4 text-sm font-medium text-white transition hover:border-blue-500/60" data-testid={`link-profile-service-${path}`}>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </section>
         {/* Account info */}
         <div className="bg-slate-800/60 border border-slate-700/60 rounded-xl p-4 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 text-lg font-bold">
