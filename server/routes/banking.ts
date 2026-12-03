@@ -1171,8 +1171,12 @@ for (const [action, direction, transactionType] of [
     if (!requireBanking(res)) return;
     const accountId = Number(req.params.id);
     const amount = Number(req.body?.amount);
+    const description = textValue(req.body?.description);
     if (!Number.isSafeInteger(accountId) || accountId < 1 || !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
       res.status(400).json({ error: "A valid account and positive amount are required" }); return;
+    }
+    if (!description || description.length > 160) {
+      res.status(400).json({ error: "Enter a transaction description (160 characters or fewer)" }); return;
     }
     const client = await pool.connect();
     try {
@@ -1183,7 +1187,6 @@ for (const [action, direction, transactionType] of [
       if (account.status !== "active") { await client.query("ROLLBACK"); res.status(409).json({ error: "Only active accounts can be adjusted" }); return; }
       if (action === "debit" && Number(account.balance) < amount) { await client.query("ROLLBACK"); res.status(400).json({ error: "Insufficient balance" }); return; }
       const delta = action === "fund" ? amount : -amount;
-      const referenceValue = reference("ADM");
       const updated = await client.query(
         "UPDATE accounts SET balance=balance+$1::numeric,ledger_balance=COALESCE(ledger_balance,balance)+$1::numeric,updated_at=NOW() WHERE id=$2 AND website_id=$3 RETURNING balance-$1::numeric AS balance_before,balance AS balance_after",
         [delta, accountId, websiteId],
@@ -1213,13 +1216,12 @@ for (const [action, direction, transactionType] of [
         return;
       }
       await client.query(
-        "INSERT INTO transactions (website_id,account_id,transaction_type,amount,gross_amount,fee,net_amount,direction,balance_before,balance_after,currency,description,reference,status,created_at,completed_at,updated_at) VALUES ($1,$2,$3,$4,$4,0,$4,$5,$6,$7,$8,$9,$10,'completed',COALESCE($11::timestamptz,NOW()),COALESCE($11::timestamptz,NOW()),NOW())",
+        "INSERT INTO transactions (website_id,account_id,transaction_type,amount,gross_amount,fee,net_amount,direction,balance_before,balance_after,currency,description,reference,status,created_at,completed_at,updated_at) VALUES ($1,$2,$3,$4,$4,0,$4,$5,$6,$7,$8,$9,NULL,'completed',COALESCE($10::timestamptz,NOW()),COALESCE($10::timestamptz,NOW()),NOW())",
         [websiteId, accountId, transactionType, amount, direction, updated.rows[0].balance_before, updated.rows[0].balance_after,
-          account.currency, typeof req.body?.description === "string" ? req.body.description.trim() || "Admin account " + action : "Admin account " + action,
-          referenceValue, selectedTimestamp],
+          account.currency, description, selectedTimestamp],
       );
       await client.query("COMMIT");
-      res.json({ accountId, balanceBefore: updated.rows[0].balance_before, balanceAfter: updated.rows[0].balance_after, reference: referenceValue });
+      res.json({ accountId, balanceBefore: updated.rows[0].balance_before, balanceAfter: updated.rows[0].balance_after });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw error;
