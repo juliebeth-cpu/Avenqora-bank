@@ -85,6 +85,9 @@ function bankingMonotonicNow() {
   return typeof performance === "undefined" ? Date.now() : performance.now();
 }
 
+export const bankingListTransactionParties = () =>
+  request<any[]>("/customer/transaction-parties");
+
 export const bankingDashboard = async () => {
   const requestStartedAt = bankingMonotonicNow();
   const dashboard = await request<any>("/customer/dashboard");
