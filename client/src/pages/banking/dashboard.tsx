@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
 import { useCustomerLocalization } from "@/lib/customer-localization";
+import { useWebsiteTheme } from "@/lib/website-theme";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
 import { bankingDashboard, estimateBankingServerNow } from "@/lib/banking-api";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,8 @@ export default function BankingDashboardPage({ params }: Props) {
   const { websiteUid } = params;
   const { customer } = useBankingAuth();
   const { t } = useCustomerLocalization();
+  const { mode } = useWebsiteTheme();
+  const isDark = mode === "dark";
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [clockNow, setClockNow] = useState(0);
@@ -140,6 +143,7 @@ export default function BankingDashboardPage({ params }: Props) {
   return (
     <CustomerBankingLayout websiteUid={websiteUid} appearance="banking">
       <div className="banking-dashboard mx-auto w-full max-w-[620px] space-y-4 sm:space-y-5" data-testid="banking-dashboard">
+        <h1 className={`text-lg font-bold ${isDark ? "text-white" : "text-slate-900"}`} data-testid="text-customer-greeting">Hi, {customer?.firstName || customer?.username || "there"}</h1>
 
         {dashboardQuery.isError && (
           <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="status-dashboard-error">
@@ -153,11 +157,11 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
         )}
 
-        <section aria-label="Total balance" data-testid="section-customer-accounts" className="relative -mt-1 rounded-[20px] bg-white p-4 text-slate-900 shadow-[0_12px_28px_rgba(15,23,42,0.16)] sm:p-5">
+        <section aria-label="Total balance" data-testid="section-customer-accounts" className={`relative -mt-1 rounded-[20px] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.16)] sm:p-5 ${isDark ? "bg-[#13243b] text-white" : "bg-white text-slate-900"}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-600">Total Balance</p>
-              <p className="mt-1 break-words text-[42px] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums sm:text-5xl" data-testid="text-total-balance">
+              <p className={`text-sm font-semibold ${isDark ? "text-slate-300" : "text-slate-600"}`}>Total Balance</p>
+              <p className={`mt-1 break-words text-[42px] font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl ${isDark ? "text-white" : "text-slate-950"}`} data-testid="text-total-balance">
                 {balanceVisible
                   ? formatBankingAmount(primaryAccount?.balance ?? 0, primaryCurrency, regional)
                   : "••••••"}
@@ -174,23 +178,23 @@ export default function BankingDashboardPage({ params }: Props) {
               {balanceVisible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
             </button>
           </div>
-          <p className="mt-2 text-[11px] font-medium text-slate-500">Available · Updated just now</p>
+          <p className={`mt-2 text-[11px] font-medium ${isDark ? "text-slate-300" : "text-slate-500"}`}>Available · Updated just now</p>
           {dashboardQuery.isLoading && <div className="absolute inset-0 animate-pulse rounded-[20px] bg-white/70" aria-label="Loading balance" />}
-          {accounts.length > 1 && <p className="mt-2 text-[10px] text-slate-400">Primary account balance</p>}
+          {primaryAccount?.accountNumber && <p className={`mt-2 text-[11px] font-mono ${isDark ? "text-slate-300" : "text-slate-500"}`} data-testid="text-primary-account-number">Account number: {primaryAccount.accountNumber}</p>}{accounts.length > 1 && <p className="mt-1 text-[10px] opacity-70">Primary account balance</p>}
         </section>
 
         <section className="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Quick banking actions" data-testid="section-quick-actions">
-          <Link href={`${base}/transfer`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-send">
-            <ArrowUpRight className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Send</span>
+          <Link href={`${base}/transfer`} className={`flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-center shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5 ${isDark ? "border-[#31445f] bg-[#13243b] text-white" : "border-slate-100 bg-white text-slate-950"}`} data-testid="link-quick-action-send">
+            <ArrowUpRight className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Send</span>
           </Link>
           <button type="button" onClick={() => setReceiveOpen(true)} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" aria-haspopup="dialog" data-testid="button-quick-action-request">
-            <ArrowDownLeft className="h-6 w-6" /><span className="text-sm font-semibold">Request</span>
+            <ArrowDownLeft className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Request</span>
           </button>
           <Link href={`${base}/actions/bill_payment`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-pay-bill">
-            <FileText className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Pay Bill</span>
+            <FileText className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Pay Bill</span>
           </Link>
           <Link href={`${base}/deposit`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-deposit">
-            <ArrowDownToLine className="h-6 w-6 bank-title" /><span className="text-sm font-semibold">Deposit</span>
+            <ArrowDownToLine className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Deposit</span>
           </Link>
         </section>
         {resumableDeposits.length > 0 && (
@@ -224,7 +228,7 @@ export default function BankingDashboardPage({ params }: Props) {
 
         <section className="overflow-hidden rounded-2xl border-0 bg-transparent" aria-labelledby="recent-activity-heading" data-testid="card-recent-transactions">
           <div className="flex items-center justify-between px-1 pb-3 pt-1 sm:px-1">
-            <h2 id="recent-activity-heading" className="text-sm font-bold text-slate-900">Recent transactions</h2>
+            <h2 id="recent-activity-heading" className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Recent transactions</h2>
             <Link href={`${base}/transactions`} className="flex min-h-8 items-center gap-1 text-xs font-semibold text-blue-700 hover:opacity-75" data-testid="link-view-all-transactions">
               View all <ChevronRight className="h-3.5 w-3.5" />
             </Link>
@@ -245,11 +249,11 @@ export default function BankingDashboardPage({ params }: Props) {
                 const Icon = transactionIcon(transaction.transactionType);
                 const tone = transactionTone(transaction.transactionType, transaction.direction);
                 return (
-                  <div key={transaction.id} className="flex items-center gap-2.5 rounded-xl bg-white/75 px-3 py-2.5 shadow-sm sm:px-4" data-testid={`row-transaction-${transaction.id}`}>
+                  <div key={transaction.id} className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 shadow-sm sm:px-4 ${isDark ? "bg-[#13243b]" : "bg-white/75"}`} data-testid={`row-transaction-${transaction.id}`}>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-bold text-slate-800">{transactionTitle(transaction)}</p>
-                      <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px] text-slate-500">
+                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transactionTitle(transaction)}</p>
+                      <p className={`mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px] ${isDark ? "text-slate-300" : "text-slate-500"}`}>
                         {displayType(transaction.transactionType)}
                         {(isSuccessful(transaction.status) ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt)
                           ? ` · ${formatBankingTransactionDateTime(
