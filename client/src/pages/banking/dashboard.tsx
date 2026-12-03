@@ -135,6 +135,9 @@ export default function BankingDashboardPage({ params }: Props) {
   }, [dashboard?.serverTime, dashboard?.serverTimeMonotonicAnchorMs]);
   const serverNow = clockNow || estimateBankingServerNow(dashboard);
   const accounts: AccountRecord[] = dashboard?.accounts ?? [];
+  const primaryAccount = accounts[0];
+  const otherAccounts = accounts.slice(1);
+  const primaryCurrency = primaryAccount?.currency || regional.fallbackCurrency;
   const transactions: TransactionRecord[] = (dashboard?.recentTransactions ?? []).slice(0, 3);
   const resumableDeposits: ResumableDepositRecord[] = (dashboard?.resumableDeposits ?? []).filter((deposit: ResumableDepositRecord) =>
     !deposit.sessionExpiresAt || new Date(deposit.sessionExpiresAt).getTime() > serverNow,
