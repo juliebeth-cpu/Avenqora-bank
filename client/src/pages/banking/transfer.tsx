@@ -117,6 +117,7 @@ export default function BankingTransferPage({ params }: Props) {
     mutationFn: ({ values, pin }: { values: FormValues; pin: string }) => {
       const beneficiaryDetails: Record<string, string> = {
         recipientAccountName: values.recipientAccountName,
+        recipientName: values.recipientAccountName,
         recipientBankName: values.recipientBankName,
         accountNumber: values.accountNumber,
         recipientCountry: values.recipientCountry,
