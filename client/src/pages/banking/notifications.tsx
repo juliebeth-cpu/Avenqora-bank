@@ -37,23 +37,28 @@ export default function BankingNotificationsPage({ params }: Props) {
   const { data: transfers = [] } = useQuery({ queryKey: ["banking-transfers"], queryFn: bankingListTransfers });
   const transferByReference = new Map<string, any>((transfers as any[]).map((transfer) => [String(transfer.reference), transfer]));
   const notificationDisplay = (notification: any) => {
-    const reference = String(notification.message ?? "").match(/TRF-[A-Z0-9]+/i)?.[0];
-    const transfer = reference ? transferByReference.get(reference) : null;
+    const message = String(notification.message ?? "");
+    const reference = message.match(/TRF-[A-Z0-9]+(?:-(?:OUT|IN))?/i)?.[0];
+    const normalizedReference = reference?.replace(/-(?:OUT|IN)$/i, "");
+    const transfer = normalizedReference ? transferByReference.get(normalizedReference) : null;
     const details = transfer?.beneficiaryDetails ?? {};
     const recipientName = [transfer?.receiver?.name, details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
       .find((value) => typeof value === "string" && value.trim())?.trim();
     if (!recipientName) {
-      return { title: notification.title, message: String(notification.message ?? "").replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1") };
+      const safeTitle = String(notification.title ?? "").replace(/TRF-[A-Z0-9]+(?:-(?:OUT|IN))?/ig, "Transfer");
+      const safeMessage = message.replace(/TRF-[A-Z0-9]+(?:-(?:OUT|IN))?/ig, "Transfer")
+        .replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1");
+      return { title: safeTitle, message: safeMessage };
     }
-    const amountMatch = String(notification.message ?? "").match(/(?:transfer of|of)\s+([\d,]+(?:\.\d+)?)\s+([A-Z]{3})/i);
-    const statusMatch = String(notification.message ?? "").match(/\\bis\s+(.+?)(?:\.|$)/i);
+    const amountMatch = message.match(/(?:transfer of|of)\s+([\d,]+(?:\.\d+)?)\s+([A-Z]{3})/i);
+    const statusMatch = message.match(/\bis\s+(.+?)(?:\.|$)/i);
     const amount = amountMatch ? Number(amountMatch[1].replace(/,/g, "")).toFixed(2) : "";
     const currency = amountMatch?.[2] ?? transfer?.currency ?? "";
     const status = statusMatch?.[1]?.trim() ?? "";
     return {
       title: "Transfer to " + recipientName,
       message: amount && currency && status ? "Your transfer to " + recipientName + " of " + amount + " " + currency + " is " + status + "." :
-        String(notification.message ?? "").replace(reference, recipientName).replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1"),
+        message.replace(/TRF-[A-Z0-9]+(?:-(?:OUT|IN))?/ig, recipientName).replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1"),
     };
   };
   const unread = (notifications as any[]).filter((n) => !n.read).length;
