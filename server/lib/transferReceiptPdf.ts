@@ -341,7 +341,7 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   const transactionDate = formatDate(getTransactionDateTime(receipt), locale, timeZone);
   const topRows: Array<[string, string | null | undefined]> = [
     ["Transaction type", transferTypeLabel(receipt.transferType ?? receipt.paymentMethod)],
-    [context.bankingRegion === "EUROPE" ? "Order / reference number" : "Confirmation number", receipt.reference ?? receipt.receiptNumber],
+    ["Transaction", receipt.recipientName ? "Transfer to " + receipt.recipientName : "Transfer"],
   ];
   if (isBankingReceipt) {
     topRows.push(["Transaction Date/Time", transactionDate]);
