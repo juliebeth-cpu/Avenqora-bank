@@ -46,6 +46,7 @@ interface TransactionRecord {
   receiver?: { name?: string | null } | null;
   senderName?: string | null;
   receiverName?: string | null;
+  beneficiaryDetails?: Record<string, any> | null;
 }
 interface ResumableDepositRecord {
   id: number;
