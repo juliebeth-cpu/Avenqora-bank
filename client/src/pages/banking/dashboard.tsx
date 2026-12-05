@@ -76,7 +76,7 @@ function transactionTitle(transaction: TransactionRecord) {
   if (transaction.transactionType === "transfer") {
     const counterparty = transaction.direction === "incoming"
       ? transaction.sender?.name ?? transaction.senderName
-      : transaction.receiver?.name ?? transaction.receiverName;
+      : transaction.receiver?.name ?? transaction.receiverName ?? transaction.beneficiaryDetails?.recipientAccountName ?? transaction.beneficiaryDetails?.recipientName ?? transaction.beneficiaryDetails?.beneficiaryName ?? transaction.beneficiaryDetails?.accountName;
     if (counterparty?.trim()) {
       return `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${counterparty.trim()}`;
     }
