@@ -119,7 +119,7 @@ export default function BankingTransactionDetailPage({ params }: Props) {
         <section className="rounded-2xl border border-slate-700/70 bg-slate-900/35 p-5">
           <h2 className="text-sm font-semibold text-white">Record information</h2>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-xs text-slate-500">Description</dt><dd className="mt-1 text-slate-200">{fieldLabel(transaction.description)}</dd></div>
+            <div><dt className="text-xs text-slate-500">Description</dt><dd className="mt-1 text-slate-200">{transferDebit ? displayTitle : fieldLabel(transaction.description)}</dd></div>
             <div><dt className="text-xs text-slate-500">Transaction type</dt><dd className="mt-1 capitalize text-slate-200">{fieldLabel(transaction.transactionType)}</dd></div>
               <div><dt className="text-xs text-slate-500">Completed</dt><dd className="mt-1 text-slate-200">{successful && transaction.completedAt ? formatBankingTransactionDateTime(transaction.completedAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Not completed"}</dd></div>
             <div><dt className="text-xs text-slate-500">Last updated</dt><dd className="mt-1 text-slate-200">{transaction.updatedAt ? formatBankingTransactionDateTime(transaction.updatedAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Not provided"}</dd></div>
