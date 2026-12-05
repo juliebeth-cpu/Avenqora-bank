@@ -45,6 +45,7 @@ function transactionTitle(item: any) {
     const name = party?.name ?? (incoming ? item.senderName : item.receiverName) ?? (incoming ? undefined : item.beneficiaryDetails?.recipientAccountName ?? item.beneficiaryDetails?.recipientName ?? item.beneficiaryDetails?.beneficiaryName ?? item.beneficiaryDetails?.accountName);
     if (typeof name === "string" && name.trim()) return `Transfer ${incoming ? "from" : "to"} ${name.trim()}`;
   }
+  if (item.transactionType === "transfer") return "Transfer";
   return item.description || item.reference || "Account transaction";
 }
 
@@ -127,7 +128,7 @@ export default function BankingTransactionsPage({ params }: Props) {
     const lookup = new Map<string, string>();
     (transfers as any[]).forEach((transfer) => {
       const details = transfer.beneficiaryDetails ?? {};
-      const name = details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
+      const name = transfer.receiver?.name ?? details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
       if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
     });
     return lookup;
