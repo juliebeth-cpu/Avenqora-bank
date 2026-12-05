@@ -110,8 +110,15 @@ export async function sendStandaloneNotification(input: {
       message: input.values?.message ?? "There is an update to your account. Sign in to Avenqora Bank to review the latest details.",
     };
     const values = { websiteName: config.name, firstName: input.firstName, ...(input.values ?? {}) };
-    const title = render(template.title, values);
-    const message = render(template.message, values);
+    if (input.event === "transfer_update" && values.reference) {
+      const transfer = await pool.query("SELECT beneficiary_details FROM transfers WHERE website_id=$1 AND reference=$2 LIMIT 1",[config.websiteId,values.reference]).catch(() => ({ rows: [] }));
+      const details = transfer.rows[0]?.beneficiary_details && typeof transfer.rows[0].beneficiary_details === "object" ? transfer.rows[0].beneficiary_details : {};
+      values.recipientName = String(details.recipientAccountName ?? values.recipientName ?? "").trim() || "the recipient";
+    }
+    const title = input.event === "transfer_update" && values.recipientName ? "Transfer to " + values.recipientName : render(template.title, values);
+    const message = input.event === "transfer_update"
+      ? "Your transfer to " + (values.recipientName || "the recipient") + " of " + values.amount + " " + values.currency + " is " + values.status + "."
+      : render(template.message, values);
     const status = (input.values?.status ?? "").toLowerCase();
     const notificationType = /reject|declin|fail|cancel/.test(status) || input.event.includes("declined")
       ? "error"
