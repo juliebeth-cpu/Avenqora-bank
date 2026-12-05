@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
-import { bankingGetReceipt, bankingListReceipts } from "@/lib/banking-api";
+import { bankingGetReceipt, bankingListReceipts, bankingListTransfers } from "@/lib/banking-api";
 import CustomerBrandLoader from "@/components/customer/customer-brand-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -92,6 +92,7 @@ export default function BankingReceiptsPage({ params }: Props) {
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
+  const { data: transfers = [] } = useQuery({ queryKey: ["banking-transfers"], queryFn: bankingListTransfers });
   const { data: receiptDetail, isFetching: isFetchingDetail } = useQuery({
     queryKey: ["banking-receipt", expandedId],
     queryFn: () => bankingGetReceipt(expandedId as number),
@@ -191,14 +192,17 @@ export default function BankingReceiptsPage({ params }: Props) {
                       </p>
                     ) : (r.fee !== undefined || r.netAmount !== undefined) && (
                       <p className="text-xs text-slate-500">
-                        Fee {formatBankingAmount(r.fee ?? 0, r.currency, regional, { maximumFractionDigits: 4 })} · Net {formatBankingAmount(r.netAmount ?? r.amount, r.currency, regional, { maximumFractionDigits: 4 })}
+                        Fee {formatBankingAmount(r.fee ?? 0, r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Net {formatBankingAmount(r.netAmount ?? r.amount, r.currency, regional, { maximumFractionDigits: 4 })}
                       </p>
+                    )}
+                    {r.transactionKind === "transfer" && (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails?.recipientAccountName && (
+                      <p className="text-slate-300 text-xs font-semibold">Transfer to {(transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId)).beneficiaryDetails.recipientAccountName}</p>
                     )}
                     <div className="flex flex-wrap gap-3 mt-0.5">
                       <p className="text-slate-500 text-xs">
                          {formatBankingTransactionDateTime(r.issuedAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </p>
-                      {r.reference && (
+                      {r.reference && r.transactionKind !== "transfer" && (
                          <p className="text-slate-500 text-xs font-mono">Tracking: {r.reference}</p>
                       )}
                       {r.paymentMethod && (
