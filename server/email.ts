@@ -117,7 +117,7 @@ export async function sendStandaloneNotification(input: {
     if (input.event === "transfer_update" && values.reference) {
       const transfer = await pool.query("SELECT beneficiary_details FROM transfers WHERE website_id=$1 AND reference=$2 LIMIT 1",[config.websiteId,values.reference]).catch(() => ({ rows: [] }));
       const details = transfer.rows[0]?.beneficiary_details && typeof transfer.rows[0].beneficiary_details === "object" ? transfer.rows[0].beneficiary_details : {};
-      values.recipientName = String(details.recipientAccountName ?? values.recipientName ?? "").trim() || "the recipient";
+      values.recipientName = String(details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName ?? values.recipientName ?? "").trim() || "the recipient";
     }
     const title = input.event === "transfer_update" && values.recipientName ? "Transfer to " + values.recipientName : render(template.title, values);
     const message = input.event === "transfer_update"
