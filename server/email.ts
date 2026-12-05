@@ -110,6 +110,10 @@ export async function sendStandaloneNotification(input: {
       message: input.values?.message ?? "There is an update to your account. Sign in to Avenqora Bank to review the latest details.",
     };
     const values = { websiteName: config.name, firstName: input.firstName, ...(input.values ?? {}) };
+    if (input.event === "transfer_update" && values.amount !== undefined) {
+      const amount = Number(values.amount);
+      if (Number.isFinite(amount)) values.amount = amount.toFixed(2);
+    }
     if (input.event === "transfer_update" && values.reference) {
       const transfer = await pool.query("SELECT beneficiary_details FROM transfers WHERE website_id=$1 AND reference=$2 LIMIT 1",[config.websiteId,values.reference]).catch(() => ({ rows: [] }));
       const details = transfer.rows[0]?.beneficiary_details && typeof transfer.rows[0].beneficiary_details === "object" ? transfer.rows[0].beneficiary_details : {};
