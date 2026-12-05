@@ -237,6 +237,22 @@ export function drawBankingReceiptLogoWatermark(doc: any, logo: LogoAsset | null
 }
 
 export async function renderTransferReceiptPdf({ receipt, context }: TransferReceiptPdfInput): Promise<Buffer> {
+  if (!receipt.recipientName?.trim() && receipt.reference) {
+    try {
+      const { pool } = await import("../db.js");
+      const result = await pool.query(
+        "SELECT beneficiary_details FROM transfers WHERE reference=$1 LIMIT 1",
+        [receipt.reference],
+      );
+      const details = result.rows[0]?.beneficiary_details && typeof result.rows[0].beneficiary_details === "object"
+        ? result.rows[0].beneficiary_details
+        : {};
+      receipt.recipientName = [details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
+        .find((value: unknown) => typeof value === "string" && value.trim())?.trim();
+    } catch {
+      // Keep receipt generation available if recipient lookup is unavailable.
+    }
+  }
   const PDFDocument = (await import("pdfkit")).default;
   const doc = new PDFDocument({ size: "A4", margin: 46 });
   const chunks: Buffer[] = [];
