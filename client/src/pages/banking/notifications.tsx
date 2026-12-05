@@ -98,8 +98,8 @@ export default function BankingNotificationsPage({ params }: Props) {
                 )}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className={cn("text-sm font-medium", n.read ? "text-slate-400" : "text-white")}>{n.title}</p>
-                    <p className="text-slate-400 text-xs mt-0.5 leading-relaxed">{n.message}</p>
+                    <p className={cn("text-sm font-medium", n.read ? "text-slate-400" : "text-white")}>{notificationDisplay(n).title}</p>
+                    <p className="text-slate-400 text-xs mt-0.5 leading-relaxed">{notificationDisplay(n).message}</p>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     {!n.read && <span className="w-2 h-2 rounded-full bg-blue-400" />}
