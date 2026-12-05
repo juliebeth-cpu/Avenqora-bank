@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
 import CustomerBrandLoader from "@/components/customer/customer-brand-loader";
-import { bankingGenerateTransactionReceipt, bankingGetTransaction } from "@/lib/banking-api";
+import { bankingGenerateTransactionReceipt, bankingGetTransaction, bankingListTransfers } from "@/lib/banking-api";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, FileText, ShieldCheck, WalletCards } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
@@ -26,7 +26,8 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const { customer } = useBankingAuth();
   const regional = getBankingRegionalConfig(customer);
   const money = (value: unknown, currency?: string | null) =>
-    formatBankingAmount(value as number | string | null | undefined, currency, regional, { maximumFractionDigits: 4 });
+    formatBankingAmount(value as number | string | null | undefined, currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const { data: transfers = [] } = useQuery({ queryKey: ["banking-transfers"], queryFn: bankingListTransfers });
   const { data: transaction, isLoading, isError, refetch } = useQuery({
     queryKey: ["banking-transaction", id],
     queryFn: () => bankingGetTransaction(id),
@@ -66,6 +67,9 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const transactionDate = successful ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt;
   const Icon = incoming ? ArrowDownLeft : transaction.direction === "outgoing" || transaction.transactionType === "debit" || transaction.transactionType === "withdrawal" ? ArrowUpRight : ArrowLeftRight;
   const direction = incoming ? "Incoming" : transaction.direction === "outgoing" ? "Outgoing" : "Transfer";
+  const linkedTransfer = (transfers as any[]).find((transfer) => String(transfer.reference) === String(transaction.reference));
+  const recipientName = linkedTransfer?.beneficiaryDetails?.recipientAccountName ?? transaction.recipientName ?? transaction.receiverName ?? null;
+  const displayTitle = transferDebit && recipientName ? "Transfer to " + recipientName : transaction.description || direction;
   return (
     <CustomerBankingLayout websiteUid={websiteUid}>
       <div className="mx-auto max-w-4xl space-y-6">
@@ -73,7 +77,7 @@ export default function BankingTransactionDetailPage({ params }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className={`mt-1 flex h-12 w-12 items-center justify-center rounded-2xl ${incoming ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"}`}><Icon className="h-6 w-6" /></span>
-            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Transaction detail</p><h1 className="mt-1 text-2xl font-bold text-white">{transaction.description || direction}</h1><p className="mt-1 font-mono text-xs text-slate-500">{fieldLabel(transaction.reference)}</p></div>
+            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Transaction detail</p><h1 className="mt-1 text-2xl font-bold text-white">{displayTitle}</h1>{!transferDebit && <p className="mt-1 font-mono text-xs text-slate-500">{fieldLabel(transaction.reference)}</p>}</div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full border border-current/20 px-3 py-1 text-xs font-bold ${successful ? "text-emerald-400" : transactionStatusLabel(transaction.status) === "Pending" ? "text-slate-400" : "text-red-400"}`}>{transactionStatusLabel(transaction.status)}</span>
