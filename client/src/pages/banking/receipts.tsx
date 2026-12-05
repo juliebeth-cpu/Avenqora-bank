@@ -192,7 +192,7 @@ export default function BankingReceiptsPage({ params }: Props) {
                       </p>
                     ) : (r.fee !== undefined || r.netAmount !== undefined) && (
                       <p className="text-xs text-slate-500">
-                        Fee {formatBankingAmount(r.fee ?? 0, r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Net {formatBankingAmount(r.netAmount ?? r.amount, r.currency, regional, { maximumFractionDigits: 4 })}
+                        Fee {formatBankingAmount(r.fee ?? 0, r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Net {formatBankingAmount(r.netAmount ?? r.amount, r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     )}
                     {r.transactionKind === "transfer" && (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails?.recipientAccountName && (
@@ -262,13 +262,14 @@ export default function BankingReceiptsPage({ params }: Props) {
                             </>
                           ) : (
                             <>
-                              <div><p className="text-slate-600">Gross</p><p className="mt-1 font-semibold text-slate-200">{formatBankingAmount(receiptDetail?.grossAmount ?? r.grossAmount ?? r.amount ?? 0, receiptDetail?.currency ?? r.currency, regional, { maximumFractionDigits: 4 })}</p></div>
-                              <div><p className="text-slate-600">Fee / net</p><p className="mt-1 text-slate-200">{formatBankingAmount(receiptDetail?.fee ?? r.fee ?? 0, receiptDetail?.currency ?? r.currency, regional, { maximumFractionDigits: 4 })} / {formatBankingAmount(receiptDetail?.netAmount ?? r.netAmount ?? r.amount ?? 0, receiptDetail?.currency ?? r.currency, regional, { maximumFractionDigits: 4 })}</p></div>
+                              <div><p className="text-slate-600">Gross</p><p className="mt-1 font-semibold text-slate-200">{formatBankingAmount(receiptDetail?.grossAmount ?? r.grossAmount ?? r.amount ?? 0, receiptDetail?.currency ?? r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p></div>
+                              <div><p className="text-slate-600">Fee / net</p><p className="mt-1 text-slate-200">{formatBankingAmount(receiptDetail?.fee ?? r.fee ?? 0, receiptDetail?.currency ?? r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / {formatBankingAmount(receiptDetail?.netAmount ?? r.netAmount ?? r.amount ?? 0, receiptDetail?.currency ?? r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p></div>
                             </>
                           )}
                           <div><p className="text-slate-600">Account</p><p className="mt-1 font-mono text-slate-200">{receiptDetail?.accountNumber ?? r.accountNumber ?? "Not provided"}</p><p className="text-slate-500">{receiptDetail?.accountType ?? r.accountType ?? ""}</p></div>
                           {r.transactionKind === "transfer" && (
                             <>
+                              <div><p className="text-slate-600">Recipient</p><p className="mt-1 font-semibold text-slate-200">{receiptDetail?.recipientName ?? r.recipientName ?? (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails?.recipientAccountName ?? "Not provided"}</p></div>
                               <div><p className="text-slate-600">Beneficiary bank</p><p className="mt-1 text-slate-200">{receiptDetail?.beneficiaryBankName ?? r.beneficiaryBankName ?? "Not provided"}</p></div>
                               {(receiptDetail?.recipientIban ?? r.recipientIban) ? (
                                 <div><p className="text-slate-600">Beneficiary IBAN</p><p className="mt-1 font-mono text-slate-200">{receiptDetail?.recipientIban ?? r.recipientIban}</p></div>
