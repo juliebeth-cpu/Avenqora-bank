@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
-import { bankingListNotifications, bankingMarkNotificationRead, bankingMarkAllRead } from "@/lib/banking-api";
+import { bankingListNotifications, bankingListTransfers, bankingMarkNotificationRead, bankingMarkAllRead } from "@/lib/banking-api";
 import { Button } from "@/components/ui/button";
 import { Bell, CheckCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,28 @@ export default function BankingNotificationsPage({ params }: Props) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["banking-notifications", "banking-dashboard"] }),
   });
 
+  const { data: transfers = [] } = useQuery({ queryKey: ["banking-transfers"], queryFn: bankingListTransfers });
+  const transferByReference = new Map<string, any>((transfers as any[]).map((transfer) => [String(transfer.reference), transfer]));
+  const notificationDisplay = (notification: any) => {
+    const reference = String(notification.message ?? "").match(/TRF-[A-Z0-9]+/i)?.[0];
+    const transfer = reference ? transferByReference.get(reference) : null;
+    const details = transfer?.beneficiaryDetails ?? {};
+    const recipientName = [details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
+      .find((value) => typeof value === "string" && value.trim())?.trim();
+    if (!recipientName) {
+      return { title: notification.title, message: String(notification.message ?? "").replace(/(\\d+\\.\\d{2})\\d{2}(?=\\s+[A-Z]{3})/g, "$1") };
+    }
+    const amountMatch = String(notification.message ?? "").match(/(?:transfer of|of)\\s+([\\d,]+(?:\\.\\d+)?)\\s+([A-Z]{3})/i);
+    const statusMatch = String(notification.message ?? "").match(/\\bis\\s+(.+?)(?:\\.|$)/i);
+    const amount = amountMatch ? Number(amountMatch[1].replace(/,/g, "")).toFixed(2) : "";
+    const currency = amountMatch?.[2] ?? transfer?.currency ?? "";
+    const status = statusMatch?.[1]?.trim() ?? "";
+    return {
+      title: "Transfer to " + recipientName,
+      message: amount && currency && status ? "Your transfer to " + recipientName + " of " + amount + " " + currency + " is " + status + "." :
+        String(notification.message ?? "").replace(reference, recipientName).replace(/(\\d+\\.\\d{2})\\d{2}(?=\\s+[A-Z]{3})/g, "$1"),
+    };
+  };
   const unread = (notifications as any[]).filter((n) => !n.read).length;
 
   return (
