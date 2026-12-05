@@ -69,7 +69,7 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const direction = incoming ? "Incoming" : transaction.direction === "outgoing" ? "Outgoing" : "Transfer";
   const linkedTransfer = (transfers as any[]).find((transfer) => String(transfer.reference) === String(transaction.reference));
   const recipientName = linkedTransfer?.beneficiaryDetails?.recipientAccountName ?? linkedTransfer?.beneficiaryDetails?.recipientName ?? linkedTransfer?.beneficiaryDetails?.beneficiaryName ?? linkedTransfer?.beneficiaryDetails?.accountName ?? transaction.recipientName ?? transaction.receiverName ?? transaction.beneficiaryDetails?.recipientAccountName ?? transaction.beneficiaryDetails?.recipientName ?? null;
-  const displayTitle = transferDebit && recipientName ? "Transfer to " + recipientName : transaction.description || direction;
+  const displayTitle = transferDebit ? (recipientName ? "Transfer to " + recipientName : "Transfer") : transaction.description || direction;
   return (
     <CustomerBankingLayout websiteUid={websiteUid}>
       <div className="mx-auto max-w-4xl space-y-6">
