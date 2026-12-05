@@ -43,17 +43,17 @@ export default function BankingNotificationsPage({ params }: Props) {
     const recipientName = [details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
       .find((value) => typeof value === "string" && value.trim())?.trim();
     if (!recipientName) {
-      return { title: notification.title, message: String(notification.message ?? "").replace(/(\\d+\\.\\d{2})\\d{2}(?=\\s+[A-Z]{3})/g, "$1") };
+      return { title: notification.title, message: String(notification.message ?? "").replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1") };
     }
-    const amountMatch = String(notification.message ?? "").match(/(?:transfer of|of)\\s+([\\d,]+(?:\\.\\d+)?)\\s+([A-Z]{3})/i);
-    const statusMatch = String(notification.message ?? "").match(/\\bis\\s+(.+?)(?:\\.|$)/i);
+    const amountMatch = String(notification.message ?? "").match(/(?:transfer of|of)\s+([\d,]+(?:\.\d+)?)\s+([A-Z]{3})/i);
+    const statusMatch = String(notification.message ?? "").match(/\\bis\s+(.+?)(?:\.|$)/i);
     const amount = amountMatch ? Number(amountMatch[1].replace(/,/g, "")).toFixed(2) : "";
     const currency = amountMatch?.[2] ?? transfer?.currency ?? "";
     const status = statusMatch?.[1]?.trim() ?? "";
     return {
       title: "Transfer to " + recipientName,
       message: amount && currency && status ? "Your transfer to " + recipientName + " of " + amount + " " + currency + " is " + status + "." :
-        String(notification.message ?? "").replace(reference, recipientName).replace(/(\\d+\\.\\d{2})\\d{2}(?=\\s+[A-Z]{3})/g, "$1"),
+        String(notification.message ?? "").replace(reference, recipientName).replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1"),
     };
   };
   const unread = (notifications as any[]).filter((n) => !n.read).length;
