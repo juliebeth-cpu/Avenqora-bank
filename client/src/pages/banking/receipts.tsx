@@ -195,9 +195,11 @@ export default function BankingReceiptsPage({ params }: Props) {
                         Fee {formatBankingAmount(r.fee ?? 0, r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Net {formatBankingAmount(r.netAmount ?? r.amount, r.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     )}
-                    {r.transactionKind === "transfer" && (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails?.recipientAccountName && (
-                      <p className="text-slate-300 text-xs font-semibold">Transfer to {(transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId)).beneficiaryDetails.recipientAccountName}</p>
-                    )}
+                    {r.transactionKind === "transfer" && (() => {
+                      const details = (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails ?? {};
+                      const recipientName = details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
+                      return recipientName ? <p className="text-slate-300 text-xs font-semibold">Transfer to {recipientName}</p> : null;
+                    })()}
                     <div className="flex flex-wrap gap-3 mt-0.5">
                       <p className="text-slate-500 text-xs">
                          {formatBankingTransactionDateTime(r.issuedAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
