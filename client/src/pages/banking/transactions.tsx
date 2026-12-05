@@ -42,10 +42,12 @@ function transactionTitle(item: any) {
   if (item.transactionType === "transfer") {
     const incoming = directionLabel(item.direction, item.transactionType) === "Incoming";
     const party = incoming ? item.sender : item.receiver;
-    const name = party?.name ?? (incoming ? item.senderName : item.receiverName) ?? (incoming ? undefined : item.beneficiaryDetails?.recipientAccountName ?? item.beneficiaryDetails?.recipientName ?? item.beneficiaryDetails?.beneficiaryName ?? item.beneficiaryDetails?.accountName);
+    const details = item.beneficiaryDetails ?? item.metadata?.beneficiaryDetails ?? {};
+    const name = party?.name ?? (incoming ? item.senderName : item.receiverName)
+      ?? (incoming ? undefined : details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName);
     if (typeof name === "string" && name.trim()) return `Transfer ${incoming ? "from" : "to"} ${name.trim()}`;
+    return "Transfer";
   }
-  if (item.transactionType === "transfer") return "Transfer";
   return item.description || item.reference || "Account transaction";
 }
 
