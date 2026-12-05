@@ -191,20 +191,20 @@ export default function BankingTransferPage({ params }: Props) {
 
         <div className="bg-slate-800/60 border border-yellow-500/20 rounded-xl p-5 space-y-3 text-sm">
           <div className="flex justify-between">
-            <span className="text-slate-400">Reference</span>
-            <span className="text-white font-mono text-xs">{done.reference}</span>
+            <span className="text-slate-400">Recipient</span>
+            <span className="text-white text-right">{done.beneficiary_details?.recipientAccountName ?? done.beneficiaryDetails?.recipientAccountName ?? "Recipient"}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Gross amount</span>
-            <span className="text-white font-semibold">{formatBankingAmount(done.amount, done.currency, regional, { maximumFractionDigits: 4 })}</span>
+            <span className="text-white font-semibold">{formatBankingAmount(done.amount, done.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Transfer fee</span>
-            <span className="text-amber-300">{formatBankingAmount(done.fee ?? 0, done.currency, regional, { maximumFractionDigits: 4 })}</span>
+            <span className="text-amber-300">{formatBankingAmount(done.fee ?? 0, done.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Net after platform fee</span>
-            <span className="text-green-300 font-semibold">{formatBankingAmount(done.netAmount ?? done.amount, done.currency, regional, { maximumFractionDigits: 4 })}</span>
+            <span className="text-green-300 font-semibold">{formatBankingAmount(done.netAmount ?? done.amount, done.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Type</span>
@@ -234,7 +234,7 @@ export default function BankingTransferPage({ params }: Props) {
           <p className="text-slate-400 text-sm mt-1">Confirm the details, then authorize this transfer with your transaction PIN.</p>
         </div>
         <div className="bg-slate-800/60 border border-slate-700 rounded-xl p-5 space-y-3 text-sm">
-          <div className="flex justify-between"><span className="text-slate-400">Amount</span><span className="text-white font-semibold">{formatBankingAmount(reviewValues.amount, reviewValues.currency, regional, { maximumFractionDigits: 4 })}</span></div>
+          <div className="flex justify-between"><span className="text-slate-400">Amount</span><span className="text-white font-semibold">{formatBankingAmount(reviewValues.amount, reviewValues.currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
           <div className="flex justify-between"><span className="text-slate-400">Recipient</span><span className="text-white text-right">{reviewValues.recipientAccountName}<br /><span className="text-slate-400 text-xs">{reviewValues.recipientBankName} · {reviewValues.accountNumber}</span></span></div>
           <div className="flex justify-between"><span className="text-slate-400">Transfer type</span><span className="text-slate-300 capitalize">{reviewValues.transferType}</span></div>
         </div>
