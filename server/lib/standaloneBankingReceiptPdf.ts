@@ -176,10 +176,10 @@ export async function renderStandaloneBankingReceiptPdf({ receipt, context }: Re
   const rows: Array<[string, string]> = [
     ["Customer", context.customerName],
     ["Company / Website", context.websiteName],
-    ["Amount", `${receipt.currency} ${Number(receipt.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`],
-    ["Gross Amount", `${receipt.currency} ${Number(receipt.grossAmount ?? receipt.amount).toFixed(4)}`],
-    ["Fee", `${receipt.currency} ${Number(receipt.fee ?? 0).toFixed(4)}`],
-    ["Net Amount", `${receipt.currency} ${Number(receipt.netAmount ?? receipt.amount).toFixed(4)}`],
+    ["Amount", `${receipt.currency} ${Number(receipt.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],
+    ["Gross Amount", `${receipt.currency} ${Number(receipt.grossAmount ?? receipt.amount).toFixed(2)}`],
+    ["Fee", `${receipt.currency} ${Number(receipt.fee ?? 0).toFixed(2)}`],
+    ["Net Amount", `${receipt.currency} ${Number(receipt.netAmount ?? receipt.amount).toFixed(2)}`],
     ["Direction", receipt.direction ?? "outgoing"],
   ];
   if (receipt.accountNumber) rows.push(["Account", `${receipt.accountType ?? "Account"} · ${receipt.accountNumber}`]);
