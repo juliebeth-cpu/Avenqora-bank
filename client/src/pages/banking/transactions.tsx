@@ -126,7 +126,8 @@ export default function BankingTransactionsPage({ params }: Props) {
   const transferNameByReference = useMemo(() => {
     const lookup = new Map<string, string>();
     (transfers as any[]).forEach((transfer) => {
-      const details = transfer.beneficiaryDetails ?? {};\n      const name = details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
+      const details = transfer.beneficiaryDetails ?? {};
+      const name = details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
       if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
     });
     return lookup;
