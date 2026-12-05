@@ -89,7 +89,7 @@ export default function BankingTransactionsPage({ params }: Props) {
   const { customer } = useBankingAuth();
   const regional = useMemo(() => getBankingRegionalConfig(customer), [customer]);
   const money = (value: unknown, currency?: string | null) =>
-    formatBankingAmount(value as number | string | null | undefined, currency, regional, { maximumFractionDigits: 4 });
+    formatBankingAmount(value as number | string | null | undefined, currency, regional, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const { data: dashboard } = useQuery({
     queryKey: ["banking-dashboard"],
@@ -123,6 +123,14 @@ export default function BankingTransactionsPage({ params }: Props) {
     (receipts as any[]).forEach((receipt) => lookup.set(`${receipt.transactionKind}:${receipt.sourceId}`, receipt));
     return lookup;
   }, [receipts]);
+  const transferNameByReference = useMemo(() => {
+    const lookup = new Map<string, string>();
+    (transfers as any[]).forEach((transfer) => {
+      const name = transfer.beneficiaryDetails?.recipientAccountName;
+      if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
+    });
+    return lookup;
+  }, [transfers]);
   const transferReceipts = useMemo(() => {
     const lookup = new Map<string, any>();
     (transfers as any[]).forEach((transfer) => {
@@ -247,8 +255,8 @@ export default function BankingTransactionsPage({ params }: Props) {
                       <Link href={`${base}/transactions/${item.id}`} className="flex min-w-0 items-center gap-3">
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${incoming ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"}`}><Icon className="h-4 w-4" /></span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-slate-200">{transactionTitle(item)}</span>
-                          <span className="mt-1 block truncate text-xs text-slate-500">{item.reference} · {item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
+                          <span className="block truncate text-sm font-semibold text-slate-200">{item.transactionType === "transfer" && transferNameByReference.get(String(item.reference)) ? `Transfer to ${transferNameByReference.get(String(item.reference))}` : transactionTitle(item)}</span>
+                          <span className="mt-1 block truncate text-xs text-slate-500">{item.transactionType === "transfer" ? "" : item.reference + " · "}{item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
                           <span className={`mt-1 flex items-center gap-1 text-[11px] font-semibold md:hidden ${statusClass(item.status)}`}>
                             {pending && <Pencil aria-label="Pending review" className="h-3 w-3 text-amber-300" />}
                             {pending ? "Pending" : String(item.status ?? "pending").toUpperCase()}
