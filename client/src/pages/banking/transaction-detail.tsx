@@ -68,7 +68,7 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const Icon = incoming ? ArrowDownLeft : transaction.direction === "outgoing" || transaction.transactionType === "debit" || transaction.transactionType === "withdrawal" ? ArrowUpRight : ArrowLeftRight;
   const direction = incoming ? "Incoming" : transaction.direction === "outgoing" ? "Outgoing" : "Transfer";
   const linkedTransfer = (transfers as any[]).find((transfer) => String(transfer.reference) === String(transaction.reference));
-  const recipientName = linkedTransfer?.beneficiaryDetails?.recipientAccountName ?? transaction.recipientName ?? transaction.receiverName ?? null;
+  const recipientName = linkedTransfer?.beneficiaryDetails?.recipientAccountName ?? linkedTransfer?.beneficiaryDetails?.recipientName ?? linkedTransfer?.beneficiaryDetails?.beneficiaryName ?? linkedTransfer?.beneficiaryDetails?.accountName ?? transaction.recipientName ?? transaction.receiverName ?? transaction.beneficiaryDetails?.recipientAccountName ?? transaction.beneficiaryDetails?.recipientName ?? null;
   const displayTitle = transferDebit && recipientName ? "Transfer to " + recipientName : transaction.description || direction;
   return (
     <CustomerBankingLayout websiteUid={websiteUid}>
