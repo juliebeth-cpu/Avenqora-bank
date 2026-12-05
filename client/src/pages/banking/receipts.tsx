@@ -271,7 +271,7 @@ export default function BankingReceiptsPage({ params }: Props) {
                           <div><p className="text-slate-600">Account</p><p className="mt-1 font-mono text-slate-200">{receiptDetail?.accountNumber ?? r.accountNumber ?? "Not provided"}</p><p className="text-slate-500">{receiptDetail?.accountType ?? r.accountType ?? ""}</p></div>
                           {r.transactionKind === "transfer" && (
                             <>
-                              <div><p className="text-slate-600">Recipient</p><p className="mt-1 font-semibold text-slate-200">{receiptDetail?.recipientName ?? r.recipientName ?? (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails?.recipientAccountName ?? "Not provided"}</p></div>
+                              <div><p className="text-slate-600">Recipient</p><p className="mt-1 font-semibold text-slate-200">{receiptDetail?.recipientName ?? r.recipientName ?? (() => { const details = (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails ?? {}; return details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName ?? "Not provided"; })()}</p></div>
                               <div><p className="text-slate-600">Beneficiary bank</p><p className="mt-1 text-slate-200">{receiptDetail?.beneficiaryBankName ?? r.beneficiaryBankName ?? "Not provided"}</p></div>
                               {(receiptDetail?.recipientIban ?? r.recipientIban) ? (
                                 <div><p className="text-slate-600">Beneficiary IBAN</p><p className="mt-1 font-mono text-slate-200">{receiptDetail?.recipientIban ?? r.recipientIban}</p></div>
