@@ -40,7 +40,7 @@ export default function BankingNotificationsPage({ params }: Props) {
     const reference = String(notification.message ?? "").match(/TRF-[A-Z0-9]+/i)?.[0];
     const transfer = reference ? transferByReference.get(reference) : null;
     const details = transfer?.beneficiaryDetails ?? {};
-    const recipientName = [details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
+    const recipientName = [transfer?.receiver?.name, details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
       .find((value) => typeof value === "string" && value.trim())?.trim();
     if (!recipientName) {
       return { title: notification.title, message: String(notification.message ?? "").replace(/(\d+\.\d{2})\d{2}(?=\s+[A-Z]{3})/g, "$1") };
