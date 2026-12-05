@@ -197,7 +197,7 @@ export default function BankingReceiptsPage({ params }: Props) {
                     )}
                     {r.transactionKind === "transfer" && (() => {
                       const details = (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.beneficiaryDetails ?? {};
-                      const recipientName = details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
+                      const recipientName = details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName ?? (transfers as any[]).find((t) => Number(t.id) === Number(r.sourceId))?.receiver?.name;
                       return recipientName ? <p className="text-slate-300 text-xs font-semibold">Transfer to {recipientName}</p> : null;
                     })()}
                     <div className="flex flex-wrap gap-3 mt-0.5">
