@@ -352,9 +352,9 @@ export const portalFundAccount = (id: number, amount: number, description?: stri
 export const portalDebitAccount = (id: number, amount: number, description?: string) =>
   request<any>(`/banking/admin/accounts/${id}/debit`, { method: "POST", body: JSON.stringify({ amount, description }) });
 export const portalAdminFundAccount = (id: number, body: object) =>
-  request<any>(`/website/accounts/${id}/fund`, { method: "POST", body: JSON.stringify(body) });
+  request<any>(`/banking/admin/accounts/${id}/fund`, { method: "POST", body: JSON.stringify(body) });
 export const portalAdminDebitAccount = (id: number, body: object) =>
-  request<any>(`/website/accounts/${id}/debit`, { method: "POST", body: JSON.stringify(body) });
+  request<any>(`/banking/admin/accounts/${id}/debit`, { method: "POST", body: JSON.stringify(body) });
 export const portalEditBalance = (id: number, currentBalance?: number | string, ledgerBalance?: number | string) =>
   request<any>(`/website/accounts/${id}/balance`, { method: "PATCH", body: JSON.stringify({ currentBalance, ledgerBalance }) });
 export const portalUpdateAccountStatus = (id: number, status: string) =>
