@@ -109,7 +109,7 @@ export async function sendStandaloneNotification(input: {
       title: input.event.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase()),
       message: input.values?.message ?? "There is an update to your account. Sign in to Avenqora Bank to review the latest details.",
     };
-    const values = { websiteName: config.name, firstName: input.firstName, ...(input.values ?? {}) };
+    const values: Record<string, string> = { websiteName: config.name, firstName: input.firstName, ...(input.values ?? {}) };
     if (input.event === "transfer_update" && values.amount !== undefined) {
       const amount = Number(values.amount);
       if (Number.isFinite(amount)) values.amount = amount.toFixed(2);
