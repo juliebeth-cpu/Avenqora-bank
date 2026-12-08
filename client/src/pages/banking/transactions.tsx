@@ -33,9 +33,9 @@ function directionIcon(direction: string | undefined, type: string | undefined) 
 }
 
 function statusClass(status: string | undefined) {
-  if (["completed", "approved"].includes(status ?? "")) return "text-emerald-400";
-  if (["failed", "rejected"].includes(status ?? "")) return "text-red-400";
-  return "text-amber-300";
+  if (["completed", "approved", "successful", "paid"].includes(String(status ?? "").toLowerCase())) return "bg-emerald-500/10 text-emerald-400";
+  if (["failed", "rejected"].includes(String(status ?? "").toLowerCase())) return "bg-rose-500/10 text-rose-400";
+  return "border border-amber-400/25 bg-amber-400/15 text-amber-300";
 }
 
 function transactionTitle(item: any) {
@@ -261,7 +261,7 @@ export default function BankingTransactionsPage({ params }: Props) {
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-slate-200">{item.transactionType === "transfer" && transferNameByReference.get(String(item.reference)) ? `Transfer to ${transferNameByReference.get(String(item.reference))}` : transactionTitle(item)}</span>
                           <span className="mt-1 block truncate text-xs text-slate-500">{item.transactionType === "transfer" ? "" : item.reference + " · "}{item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
-                          <span className={`mt-1 flex items-center gap-1 text-[11px] font-semibold md:hidden ${statusClass(item.status)}`}>
+                          <span className={`mt-1 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold md:hidden ${statusClass(item.status)}`}>
                             {pending && <Pencil aria-label="Pending review" className="h-3 w-3 text-amber-300" />}
                             {pending ? "Pending" : String(item.status ?? "pending").toUpperCase()}
                           </span>
@@ -269,9 +269,9 @@ export default function BankingTransactionsPage({ params }: Props) {
                       </Link>
                       <span className="text-xs font-medium text-slate-400">{directionLabel(item.direction, item.transactionType)}</span>
                       <span className="text-xs leading-5 text-slate-400"><strong className="block text-slate-200">{money(item.grossAmount ?? item.amount, item.currency)}</strong>Fee {money(item.fee, item.currency)}<br />Net {money(item.netAmount ?? item.amount, item.currency)}</span>
-                      <span className="text-xs text-slate-500 md:text-right"><strong className={`block ${incoming ? "text-emerald-400" : "text-red-400"}`}>{incoming ? "+" : "−"}{money(item.netAmount ?? item.amount, item.currency)}</strong>{item.balanceAfter != null ? `Balance ${money(item.balanceAfter, item.currency)}` : ["completed", "approved", "successful"].includes(String(item.status ?? "").toLowerCase()) ? "Successful" : "Balance pending"}</span>
+                      <span className="text-xs text-slate-500 md:text-right"><strong className={`block text-sm font-bold ${incoming ? "text-emerald-300" : "text-rose-300"}`}>{incoming ? "+" : "−"}{money(item.netAmount ?? item.amount, item.currency)}</strong>{item.balanceAfter != null ? `Balance ${money(item.balanceAfter, item.currency)}` : ["completed", "approved", "successful"].includes(String(item.status ?? "").toLowerCase()) ? "Successful" : "Balance pending"}</span>
                       <span className="flex items-center gap-1 md:justify-end">
-                        <span className={`hidden items-center gap-1 text-[10px] font-bold md:flex ${statusClass(item.status)}`}>
+                        <span className={`hidden items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold md:flex ${statusClass(item.status)}`}>
                           {pending && <Pencil aria-label="Pending review" className="h-3 w-3 text-amber-300" />}
                           {pending ? "PENDING" : String(item.status ?? "pending").toUpperCase()}
                         </span>
