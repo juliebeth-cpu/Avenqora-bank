@@ -11,7 +11,7 @@ import { useBankingAuth } from "@/lib/banking-auth";
 import { useCustomerLocalization } from "@/lib/customer-localization";
 import { useWebsiteTheme } from "@/lib/website-theme";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
-import { bankingDashboard, estimateBankingServerNow } from "@/lib/banking-api";
+import { bankingDashboard, bankingListTransfers, estimateBankingServerNow } from "@/lib/banking-api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -47,6 +47,7 @@ interface TransactionRecord {
   senderName?: string | null;
   receiverName?: string | null;
   beneficiaryDetails?: Record<string, any> | null;
+  reference?: string | null;
 }
 interface ResumableDepositRecord {
   id: number;
@@ -97,6 +98,7 @@ function transactionTitle(transaction: TransactionRecord) {
       return `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${counterparty.trim()}`;
     }
   }
+  if (transaction.transactionType === "transfer") return "Transfer";
   return transaction.description || displayType(transaction.transactionType);
 }
 
@@ -150,6 +152,20 @@ export default function BankingDashboardPage({ params }: Props) {
     ...QUERY_OPTS,
   });
   const dashboard = dashboardQuery.data;
+  const { data: transfers = [] } = useQuery({
+    queryKey: ["banking-transfers"],
+    queryFn: bankingListTransfers,
+    ...QUERY_OPTS,
+  });
+  const transferNameByReference = useMemo(() => {
+    const lookup = new Map<string, string>();
+    (transfers as any[]).forEach((transfer) => {
+      const details = transfer.beneficiaryDetails ?? transfer.metadata?.beneficiaryDetails ?? {};
+      const name = transfer.receiver?.name ?? transfer.receiverName ?? details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
+      if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
+    });
+    return lookup;
+  }, [transfers]);
   useEffect(() => {
     const updateClock = () => setClockNow(estimateBankingServerNow(dashboard));
     updateClock();
@@ -374,7 +390,7 @@ export default function BankingDashboardPage({ params }: Props) {
                   <div key={transaction.id} className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 shadow-sm sm:px-4 ${isDark ? "bg-[#13243b]" : "bg-white/75"}`} data-testid={`row-transaction-${transaction.id}`}>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transactionTitle(transaction)}</p>
+                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transaction.transactionType === "transfer" && transferNameByReference.get(String(transaction.reference)) ? `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${transferNameByReference.get(String(transaction.reference))}` : transactionTitle(transaction)}</p>
                       <p className={`mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px] ${isDark ? "text-slate-300" : "text-slate-500"}`}>
                         {displayType(transaction.transactionType)}
                         {(isSuccessful(transaction.status) ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt)
@@ -383,16 +399,16 @@ export default function BankingDashboardPage({ params }: Props) {
                               regional,
                             )}`
                           : ""}
-                        {transaction.status && <> · <span className={
+                        {transaction.status && <span className={`ml-1 inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold ${
                           isSuccessful(transaction.status)
-                            ? "font-medium text-emerald-500"
+                            ? "bg-emerald-500/10 text-emerald-400"
                             : transactionStatusLabel(transaction.status) === "Pending"
-                              ? "font-medium text-slate-400"
-                              : "font-medium text-rose-400"
-                        }>{transactionStatusLabel(transaction.status)}</span></>}
+                              ? "border border-amber-400/25 bg-amber-400/15 text-amber-300"
+                              : "bg-rose-500/10 text-rose-400"
+                        }`}>{transactionStatusLabel(transaction.status)}</span>}
                       </p>
                     </div>
-                    <p className="w-[104px] shrink-0 text-right text-xs font-semibold tabular-nums" style={{ color: tone.color }}>
+                    <p className="w-[104px] shrink-0 text-right text-sm font-bold tabular-nums" style={{ color: tone.prefix === "+" ? "#34d399" : tone.prefix === "−" ? "#fb7185" : tone.color }}>
                       {tone.prefix}{formatBankingAmount(Math.abs(displayAmount(transaction)), transaction.currency || primaryCurrency, regional)}
                     </p>
                   </div>
