@@ -192,12 +192,12 @@ export default function BankingDashboardPage({ params }: Props) {
       setRateUpdatedAt(null);
       return;
     }
-    const cacheKey = "avenqora_exchange_rates:" + primaryCurrency;
+    const cacheKey = "avenqora_exchange_rate:" + primaryCurrency + ":" + activeDisplayCurrency;
     const controller = new AbortController();
     setExchangeRate(null);
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-      const cachedRate = Number(cached?.rates?.[activeDisplayCurrency]);
+      const cachedRate = Number(cached?.rate);
       if (Number.isFinite(cachedRate) && cachedRate > 0) {
         setExchangeRate(cachedRate);
         setRateUpdatedAt(cached.updatedAt || null);
@@ -205,21 +205,24 @@ export default function BankingDashboardPage({ params }: Props) {
     } catch {
       // Fetch a fresh rate if no usable cached rate exists.
     }
-    fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(primaryCurrency), { signal: controller.signal })
+    fetch(
+      "https://api.frankfurter.dev/v2/rate/" + encodeURIComponent(primaryCurrency) + "/" + encodeURIComponent(activeDisplayCurrency),
+      { signal: controller.signal },
+    )
       .then((response) => {
         if (!response.ok) throw new Error("Exchange rate request failed");
         return response.json();
       })
       .then((data) => {
-        const rate = Number(data?.rates?.[activeDisplayCurrency]);
-        if (data?.result !== "success" || !Number.isFinite(rate) || rate <= 0) throw new Error("Exchange rate unavailable");
-        const updatedAt = data.time_last_update_utc || new Date().toISOString();
+        const rate = Number(data?.rate);
+        if (!Number.isFinite(rate) || rate <= 0) throw new Error("Exchange rate unavailable");
+        const updatedAt = data.date || new Date().toISOString();
         setExchangeRate(rate);
         setRateUpdatedAt(updatedAt);
         try {
-          localStorage.setItem(cacheKey, JSON.stringify({ rates: data.rates, updatedAt }));
+          localStorage.setItem(cacheKey, JSON.stringify({ rate, updatedAt }));
         } catch {
-          // The live rate remains usable without local caching.
+          // The latest rate remains usable without local caching.
         }
       })
       .catch(() => {
