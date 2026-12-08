@@ -348,9 +348,9 @@ export const publicGlobalPaymentTracking = (trackingNumber: string) =>
 // ─── Accounts extra actions ────────────────────────────────────────────────────
 export const portalGetAccountTransactions = (id: number) => request<any[]>(`/website/accounts/${id}/transactions`);
 export const portalFundAccount = (id: number, amount: number, description?: string) =>
-  request<any>(`/website/accounts/${id}/fund`, { method: "POST", body: JSON.stringify({ amount, description }) });
+  request<any>(`/banking/admin/accounts/${id}/fund`, { method: "POST", body: JSON.stringify({ amount, description }) });
 export const portalDebitAccount = (id: number, amount: number, description?: string) =>
-  request<any>(`/website/accounts/${id}/debit`, { method: "POST", body: JSON.stringify({ amount, description }) });
+  request<any>(`/banking/admin/accounts/${id}/debit`, { method: "POST", body: JSON.stringify({ amount, description }) });
 export const portalAdminFundAccount = (id: number, body: object) =>
   request<any>(`/website/accounts/${id}/fund`, { method: "POST", body: JSON.stringify(body) });
 export const portalAdminDebitAccount = (id: number, body: object) =>
