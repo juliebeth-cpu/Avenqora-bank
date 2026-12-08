@@ -59,6 +59,21 @@ interface ResumableDepositRecord {
 
 const QUERY_OPTS = { staleTime: 5_000, refetchInterval: 30_000, refetchIntervalInBackground: false };
 
+const DISPLAY_CURRENCIES = [
+  { code: "USD", name: "US Dollar", flag: "🇺🇸" },
+  { code: "EUR", name: "Euro", flag: "🇪🇺" },
+  { code: "GBP", name: "British Pound", flag: "🇬🇧" },
+  { code: "NGN", name: "Nigerian Naira", flag: "🇳🇬" },
+  { code: "MXN", name: "Mexican Peso", flag: "🇲🇽" },
+  { code: "CAD", name: "Canadian Dollar", flag: "🇨🇦" },
+  { code: "AUD", name: "Australian Dollar", flag: "🇦🇺" },
+  { code: "ZAR", name: "South African Rand", flag: "🇿🇦" },
+  { code: "JPY", name: "Japanese Yen", flag: "🇯🇵" },
+  { code: "COP", name: "Colombian Peso", flag: "🇨🇴" },
+] as const;
+
+type DisplayCurrency = typeof DISPLAY_CURRENCIES[number]["code"];
+
 function transactionIcon(type?: string | null) {
   if (type === "credit" || type === "deposit") return ArrowDownLeft;
   if (type === "debit" || type === "withdrawal") return ArrowUpRight;
@@ -114,6 +129,15 @@ export default function BankingDashboardPage({ params }: Props) {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [clockNow, setClockNow] = useState(0);
+  const [displayCurrency, setDisplayCurrency] = useState<string>(() => {
+    try {
+      return customer?.id ? localStorage.getItem("avenqora_display_currency:" + customer.id) || "" : "";
+    } catch {
+      return "";
+    }
+  });
+  const [exchangeRate, setExchangeRate] = useState<number | null>(null);
+  const [rateUpdatedAt, setRateUpdatedAt] = useState<string | null>(null);
   const regional = useMemo(
     () => getBankingRegionalConfig(customer),
     [customer?.bankingRegion, customer?.banking_region, customer?.country],
@@ -136,6 +160,72 @@ export default function BankingDashboardPage({ params }: Props) {
   const primaryAccount = accounts[0];
   const otherAccounts = accounts.slice(1);
   const primaryCurrency = primaryAccount?.currency || regional.fallbackCurrency;
+  const activeDisplayCurrency = DISPLAY_CURRENCIES.some((item) => item.code === displayCurrency)
+    ? displayCurrency
+    : primaryCurrency;
+
+  useEffect(() => {
+    if (!customer?.id || !primaryAccount) return;
+    try {
+      const saved = localStorage.getItem("avenqora_display_currency:" + customer.id);
+      if (saved && DISPLAY_CURRENCIES.some((item) => item.code === saved)) setDisplayCurrency(saved);
+      else setDisplayCurrency(primaryCurrency);
+    } catch {
+      setDisplayCurrency(primaryCurrency);
+    }
+  }, [customer?.id, primaryAccount?.id, primaryCurrency]);
+
+  useEffect(() => {
+    if (!customer?.id || !DISPLAY_CURRENCIES.some((item) => item.code === activeDisplayCurrency)) return;
+    try {
+      localStorage.setItem("avenqora_display_currency:" + customer.id, activeDisplayCurrency);
+    } catch {
+      // Keep the selection for the current session if browser storage is unavailable.
+    }
+  }, [customer?.id, activeDisplayCurrency]);
+
+  useEffect(() => {
+    if (!primaryCurrency || activeDisplayCurrency === primaryCurrency) {
+      setExchangeRate(1);
+      setRateUpdatedAt(null);
+      return;
+    }
+    const cacheKey = "avenqora_exchange_rates:" + primaryCurrency;
+    const controller = new AbortController();
+    setExchangeRate(null);
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      const cachedRate = Number(cached?.rates?.[activeDisplayCurrency]);
+      if (Number.isFinite(cachedRate) && cachedRate > 0) {
+        setExchangeRate(cachedRate);
+        setRateUpdatedAt(cached.updatedAt || null);
+      }
+    } catch {
+      // Fetch a fresh rate if no usable cached rate exists.
+    }
+    fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(primaryCurrency), { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Exchange rate request failed");
+        return response.json();
+      })
+      .then((data) => {
+        const rate = Number(data?.rates?.[activeDisplayCurrency]);
+        if (data?.result !== "success" || !Number.isFinite(rate) || rate <= 0) throw new Error("Exchange rate unavailable");
+        const updatedAt = data.time_last_update_utc || new Date().toISOString();
+        setExchangeRate(rate);
+        setRateUpdatedAt(updatedAt);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ rates: data.rates, updatedAt }));
+        } catch {
+          // The live rate remains usable without local caching.
+        }
+      })
+      .catch(() => {
+        // Keep the last cached rate if the rate service is unavailable.
+      });
+    return () => controller.abort();
+  }, [primaryCurrency, activeDisplayCurrency]);
+
   const transactions: TransactionRecord[] = (dashboard?.recentTransactions ?? []).slice(0, 3);
   const resumableDeposits: ResumableDepositRecord[] = (dashboard?.resumableDeposits ?? []).filter((deposit: ResumableDepositRecord) =>
     !deposit.sessionExpiresAt || new Date(deposit.sessionExpiresAt).getTime() > serverNow,
@@ -161,12 +251,38 @@ export default function BankingDashboardPage({ params }: Props) {
         <section aria-label="Total balance" data-testid="section-customer-accounts" className={`relative -mt-1 rounded-[20px] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.16)] sm:p-5 ${isDark ? "bg-[#13243b] text-white" : "bg-white text-slate-900"}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className={`text-sm font-semibold ${isDark ? "text-slate-300" : "text-slate-600"}`}>Total Balance</p>
-              <p className={`mt-1 break-words text-[42px] font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl ${isDark ? "text-white" : "text-slate-950"}`} data-testid="text-total-balance">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className={"text-sm font-semibold " + (isDark ? "text-slate-300" : "text-slate-600")}>Total Balance</p>
+                <select
+                  aria-label="Display currency"
+                  value={activeDisplayCurrency}
+                  onChange={(event) => setDisplayCurrency(event.target.value as DisplayCurrency)}
+                  className={"max-w-[150px] rounded-lg border px-2 py-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-400 " + (isDark ? "border-[#3a506d] bg-[#203650] text-white" : "border-slate-200 bg-slate-50 text-slate-800")}
+                  data-testid="select-display-currency"
+                >
+                  {DISPLAY_CURRENCIES.map((currency) => (
+                    <option key={currency.code} value={currency.code}>{currency.flag} {currency.code}</option>
+                  ))}
+                </select>
+              </div>
+              <p className={"mt-1 break-words text-[42px] font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl " + (isDark ? "text-white" : "text-slate-950")} data-testid="text-total-balance">
                 {balanceVisible
-                  ? formatBankingAmount(primaryAccount?.balance ?? 0, primaryCurrency, regional)
+                  ? formatBankingAmount(
+                      exchangeRate && exchangeRate > 0
+                        ? Number(primaryAccount?.balance ?? 0) * exchangeRate
+                        : primaryAccount?.balance ?? 0,
+                      exchangeRate && exchangeRate > 0 ? activeDisplayCurrency : primaryCurrency,
+                      regional,
+                    )
                   : "••••••"}
               </p>
+              {activeDisplayCurrency !== primaryCurrency && (
+                <p className={"mt-1 text-[10px] " + (isDark ? "text-slate-400" : "text-slate-500")}>
+                  {exchangeRate && exchangeRate > 0
+                    ? "Converted from " + primaryCurrency + (rateUpdatedAt ? " · Rate updated " + new Date(rateUpdatedAt).toLocaleString() : "")
+                    : "Showing original " + primaryCurrency + " balance while exchange rate is unavailable"}
+                </p>
+              )}
             </div>
             <button
               type="button"
