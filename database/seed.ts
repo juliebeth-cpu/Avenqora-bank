@@ -438,6 +438,13 @@ async function seed() {
     await client.query("ALTER TABLE deposits ADD COLUMN IF NOT EXISTS global_payment_tracking_number text");
     await client.query("ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS global_payment_tracking_number text");
     await client.query("ALTER TABLE transfers ADD COLUMN IF NOT EXISTS global_payment_tracking_number text");
+    // Keep the transaction table aligned with the banking transaction writer.
+    // Safe on existing databases: add the column if missing, backfill old rows, then enforce a default.
+    await client.query("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS currency text");
+    await client.query("UPDATE transactions t SET currency=COALESCE(NULLIF(a.currency,''),'USD') FROM accounts a WHERE a.id=t.account_id AND (t.currency IS NULL OR btrim(t.currency)='')");
+    await client.query("UPDATE transactions SET currency='USD' WHERE currency IS NULL OR btrim(currency)=''");
+    await client.query("ALTER TABLE transactions ALTER COLUMN currency SET DEFAULT 'USD'");
+    await client.query("ALTER TABLE transactions ALTER COLUMN currency SET NOT NULL");
     await client.query("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS gross_amount numeric(20,4)");
     await client.query("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS fee numeric(20,4) NOT NULL DEFAULT 0");
     await client.query("ALTER TABLE transactions ADD COLUMN IF NOT EXISTS net_amount numeric(20,4)");
