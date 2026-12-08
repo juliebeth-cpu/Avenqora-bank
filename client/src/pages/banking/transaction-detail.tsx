@@ -77,10 +77,10 @@ export default function BankingTransactionDetailPage({ params }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className={`mt-1 flex h-12 w-12 items-center justify-center rounded-2xl ${incoming ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"}`}><Icon className="h-6 w-6" /></span>
-            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Transaction detail</p><h1 className="mt-1 text-2xl font-bold text-white">{displayTitle}</h1>{!transferDebit && <p className="mt-1 font-mono text-xs text-slate-500">{fieldLabel(transaction.reference)}</p>}</div>
+            <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Transaction detail</p><h1 className="mt-1 text-2xl font-bold text-white">{displayTitle}</h1><p className="mt-1 font-mono text-xs text-slate-500">{fieldLabel(transaction.reference)}</p></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full border border-current/20 px-3 py-1 text-xs font-bold ${successful ? "text-emerald-400" : transactionStatusLabel(transaction.status) === "Pending" ? "text-slate-400" : "text-red-400"}`}>{transactionStatusLabel(transaction.status)}</span>
+            <span className={`rounded-full border px-3 py-1 text-xs font-bold ${successful ? "border-emerald-400/20 bg-emerald-500/10 text-emerald-400" : transactionStatusLabel(transaction.status) === "Pending" ? "border-amber-400/25 bg-amber-400/15 text-amber-300" : "border-rose-400/20 bg-rose-500/10 text-rose-400"}`}>{transactionStatusLabel(transaction.status)}</span>
             <Button size="sm" variant="outline" disabled={generatingReceipt} onClick={handleReceipt} className="gap-1.5 border-slate-600 text-slate-200 hover:border-blue-500 hover:text-white">
               <FileText className="h-3.5 w-3.5" /> {generatingReceipt ? "Preparing receipt…" : "Generate / view receipt"}
             </Button>
