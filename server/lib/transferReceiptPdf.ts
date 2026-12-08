@@ -82,7 +82,10 @@ export function getBankingTimeZone(
 
 export function bankingReceiptStatusLabel(status: string): string {
   const normalized = status.trim().toLowerCase();
-  if (isSuccessfulReceiptStatus(normalized)) return "Approved";
+  if (normalized === "completed") return "Completed";
+  if (normalized === "successful") return "Successful";
+  if (normalized === "paid") return "Paid";
+  if (normalized === "approved") return "Approved";
   if (["pending", "processing", "confirming", "pending review"].includes(normalized)) {
     return "Pending — Under Review/network";
   }
@@ -198,7 +201,7 @@ function drawFallbackBankMark(doc: any, x: number, y: number, size: number) {
   doc.restore();
 }
 
-const BANKING_RECEIPT_WATERMARK_OPACITY = 0.055;
+const BANKING_RECEIPT_WATERMARK_OPACITY = 0.028;
 
 /**
  * Paint a separate, faint logo layer behind receipt content on every page.
@@ -214,6 +217,7 @@ export function drawBankingReceiptLogoWatermark(doc: any, logo: LogoAsset | null
     const verticalSpacing = 120;
 
     doc.save();
+    doc.rect(0, 0, pageWidth, pageHeight).fill("#05070c");
     doc.opacity(BANKING_RECEIPT_WATERMARK_OPACITY);
     for (let row = 0, y = -24; y < pageHeight; row++, y += verticalSpacing) {
       const stagger = row % 2 === 0 ? 0 : -75;
@@ -303,14 +307,14 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   }
 
   const nameX = left + logoWidth + 12;
-  doc.fillColor("#17212b").font("Helvetica-Bold").fontSize(context.websiteType === "banking" ? 18 : 13)
+  doc.fillColor(isBankingReceipt ? "#f8fafc" : "#17212b").font("Helvetica-Bold").fontSize(context.websiteType === "banking" ? 18 : 13)
     .text(context.websiteName, nameX, context.websiteType === "banking" ? logoY + 10 : logoY + 12, { width: right - nameX });
 
   let y = 106;
   const title = context.websiteType === "banking"
-    ? "FUNDS TRANSFER CONFIRMATION"
+    ? "TRANSACTION RECEIPT"
     : context.bankingRegion === "EUROPE" ? "European Transfer Confirmation" : "Funds Transfer Confirmation";
-  doc.fillColor("#111820").font("Helvetica-Bold").fontSize(context.websiteType === "banking" ? 17 : 19)
+  doc.fillColor(isBankingReceipt ? "#f8fafc" : "#111820").font("Helvetica-Bold").fontSize(context.websiteType === "banking" ? 17 : 19)
     .text(title, left, y, { width: contentWidth });
   y = doc.y + 14;
 
@@ -326,9 +330,9 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
       const valueHeight = doc.font("Helvetica").fontSize(9)
         .heightOfString(rawValue, { width: valueWidth, lineGap: 1 });
       const rowHeight = Math.max(19, valueHeight + 6);
-      doc.fillColor("#27313a").font("Helvetica-Bold").fontSize(9)
+      doc.fillColor(isBankingReceipt ? "#cbd5e1" : "#27313a").font("Helvetica-Bold").fontSize(9)
         .text(label, left, y + 3, { width: 184 });
-      doc.fillColor("#111820").font("Helvetica").fontSize(9)
+      doc.fillColor(isBankingReceipt ? "#f8fafc" : "#111820").font("Helvetica").fontSize(9)
         .text(rawValue, left + 198, y + 3, { width: valueWidth, lineGap: 1 });
       y += rowHeight;
       if (!isBankingReceipt) {
@@ -342,6 +346,8 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   const topRows: Array<[string, string | null | undefined]> = [
     ["Transaction type", transferTypeLabel(receipt.transferType ?? receipt.paymentMethod)],
     ["Transaction", receipt.recipientName ? "Transfer to " + receipt.recipientName : "Transfer"],
+    ["Transaction reference", receipt.reference ?? receipt.receiptNumber],
+    ["Payment method", receipt.paymentMethod],
   ];
   if (isBankingReceipt) {
     topRows.push(["Transaction Date/Time", transactionDate]);
@@ -393,9 +399,9 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   ];
   for (const [index, [label, value]] of amountRows.entries()) {
     const total = index === amountRows.length - 1;
-    doc.fillColor("#17212b").font(total ? "Helvetica-Bold" : "Helvetica").fontSize(total ? 11 : 9)
+    doc.fillColor(isBankingReceipt ? (total ? "#f5c76b" : "#cbd5e1") : "#17212b").font(total ? "Helvetica-Bold" : "Helvetica").fontSize(total ? 11 : 9)
       .text(label, left, y + 3, { width: 240 });
-    doc.fillColor("#111820").font(total ? "Helvetica-Bold" : "Helvetica").fontSize(total ? 11 : 9)
+    doc.fillColor(isBankingReceipt ? (total ? "#f5c76b" : "#f8fafc") : "#111820").font(total ? "Helvetica-Bold" : "Helvetica").fontSize(total ? 11 : 9)
       .text(value, right - 174, y + 3, { width: 174, align: "right" });
     y += total ? 25 : 20;
   }
@@ -409,7 +415,7 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   }
   const supportContacts = [context.supportPhone, context.supportEmail].filter((value): value is string => Boolean(value?.trim()));
   if (supportContacts.length > 0) {
-    doc.fillColor("#505b65").font("Helvetica").fontSize(8)
+    doc.fillColor(isBankingReceipt ? "#94a3b8" : "#505b65").font("Helvetica").fontSize(8)
       .text(`Customer care: ${supportContacts.join(" · ")}`, left, y, {
         width: contentWidth,
         lineGap: 2,
@@ -440,12 +446,12 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
 
   if (context.websiteType === "banking") {
     const copyright = `© ${new Date().getFullYear()} ${context.websiteName}. All rights reserved.`;
-    doc.fillColor("#68737d").font("Helvetica").fontSize(7)
+    doc.fillColor(isBankingReceipt ? "#64748b" : "#68737d").font("Helvetica").fontSize(7)
       .text(copyright, left, y, { width: contentWidth, align: "center" });
     y = doc.y + 3;
     const privacyPolicyUrl = safePrivacyPolicyUrl(context.privacyPolicyUrl);
     if (privacyPolicyUrl) {
-      doc.fillColor("#3f566e").font("Helvetica").fontSize(7)
+      doc.fillColor(isBankingReceipt ? "#d6b56d" : "#3f566e").font("Helvetica").fontSize(7)
         .text("Privacy Policy", left, y, {
           width: contentWidth,
           align: "center",
