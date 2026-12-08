@@ -136,6 +136,7 @@ export default function BankingDashboardPage({ params }: Props) {
       return "";
     }
   });
+  const [currencyPreferenceLoaded, setCurrencyPreferenceLoaded] = useState(false);
   const [exchangeRate, setExchangeRate] = useState<number | null>(null);
   const [rateUpdatedAt, setRateUpdatedAt] = useState<string | null>(null);
   const regional = useMemo(
@@ -173,10 +174,11 @@ export default function BankingDashboardPage({ params }: Props) {
     } catch {
       setDisplayCurrency(primaryCurrency);
     }
+    setCurrencyPreferenceLoaded(true);
   }, [customer?.id, primaryAccount?.id, primaryCurrency]);
 
   useEffect(() => {
-    if (!customer?.id || !DISPLAY_CURRENCIES.some((item) => item.code === activeDisplayCurrency)) return;
+    if (!currencyPreferenceLoaded || !customer?.id || !DISPLAY_CURRENCIES.some((item) => item.code === activeDisplayCurrency)) return;
     try {
       localStorage.setItem("avenqora_display_currency:" + customer.id, activeDisplayCurrency);
     } catch {
