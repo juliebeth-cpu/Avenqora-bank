@@ -423,8 +423,7 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
     y = doc.y + 7;
   }
 
-  // Do not imply FDIC or other deposit-insurance coverage on a transaction receipt.
-  const insuranceNotice = isBankingReceipt ? null : getBankingDepositInsuranceNotice(
+  const insuranceNotice = getBankingDepositInsuranceNotice(
     context.websiteType,
     context.bankingRegion,
     receipt.status,
