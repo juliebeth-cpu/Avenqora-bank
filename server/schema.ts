@@ -87,6 +87,7 @@ export const transactions = pgTable("transactions", {
   accountId: integer("account_id").notNull().references(() => accounts.id),
   transactionType: text("transaction_type").notNull(),
   amount: numeric("amount", { precision: 18, scale: 4 }).notNull(),
+  currency: text("currency").notNull().default("USD"),
   description: text("description"),
   reference: text("reference"),
   status: text("status", { enum: ["pending", "completed", "failed"] }).notNull().default("completed"),
