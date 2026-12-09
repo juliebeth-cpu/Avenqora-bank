@@ -67,8 +67,9 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const transactionDate = successful ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt;
   const Icon = incoming ? ArrowDownLeft : transaction.direction === "outgoing" || transaction.transactionType === "debit" || transaction.transactionType === "withdrawal" ? ArrowUpRight : ArrowLeftRight;
   const direction = incoming ? "Incoming" : transaction.direction === "outgoing" ? "Outgoing" : "Transfer";
-  const linkedTransfer = (transfers as any[]).find((transfer) => String(transfer.reference) === String(transaction.reference));
-  const transferDetails = linkedTransfer?.beneficiaryDetails ?? linkedTransfer?.metadata?.beneficiaryDetails ?? linkedTransfer?.metadata ?? {};
+  const linkedTransfer = (transfers as any[]).find((transfer) => String(transfer.reference) === String(transaction.reference))
+    ?? (transaction.sourceId ? (transfers as any[]).find((transfer) => String(transfer.id) === String(transaction.sourceId)) : undefined);
+  const transferDetails = linkedTransfer?.beneficiaryDetails ?? linkedTransfer?.beneficiary_details ?? linkedTransfer?.metadata?.beneficiaryDetails ?? linkedTransfer?.metadata ?? {};
   const transactionDetails = transaction.beneficiaryDetails ?? transaction.metadata?.beneficiaryDetails ?? transaction.metadata ?? {};
   const recipientName = linkedTransfer?.receiver?.name ?? linkedTransfer?.receiverName ?? linkedTransfer?.receiver_name
     ?? transferDetails.recipientAccountName ?? transferDetails.recipientName ?? transferDetails.recipientFullName
