@@ -68,7 +68,16 @@ export default function BankingTransactionDetailPage({ params }: Props) {
   const Icon = incoming ? ArrowDownLeft : transaction.direction === "outgoing" || transaction.transactionType === "debit" || transaction.transactionType === "withdrawal" ? ArrowUpRight : ArrowLeftRight;
   const direction = incoming ? "Incoming" : transaction.direction === "outgoing" ? "Outgoing" : "Transfer";
   const linkedTransfer = (transfers as any[]).find((transfer) => String(transfer.reference) === String(transaction.reference));
-  const recipientName = linkedTransfer?.beneficiaryDetails?.recipientAccountName ?? linkedTransfer?.beneficiaryDetails?.recipientName ?? linkedTransfer?.beneficiaryDetails?.beneficiaryName ?? linkedTransfer?.beneficiaryDetails?.accountName ?? transaction.recipientName ?? transaction.receiverName ?? transaction.beneficiaryDetails?.recipientAccountName ?? transaction.beneficiaryDetails?.recipientName ?? null;
+  const transferDetails = linkedTransfer?.beneficiaryDetails ?? linkedTransfer?.metadata?.beneficiaryDetails ?? linkedTransfer?.metadata ?? {};
+  const transactionDetails = transaction.beneficiaryDetails ?? transaction.metadata?.beneficiaryDetails ?? transaction.metadata ?? {};
+  const recipientName = linkedTransfer?.receiver?.name ?? linkedTransfer?.receiverName ?? linkedTransfer?.receiver_name
+    ?? transferDetails.recipientAccountName ?? transferDetails.recipientName ?? transferDetails.recipientFullName
+    ?? transferDetails.beneficiaryName ?? transferDetails.beneficiaryFullName ?? transferDetails.accountName
+    ?? transferDetails.accountHolderName ?? transferDetails.receiverName ?? transferDetails.name
+    ?? transaction.recipientName ?? transaction.receiverName ?? transaction.receiver_name
+    ?? transactionDetails.recipientAccountName ?? transactionDetails.recipientName ?? transactionDetails.recipientFullName
+    ?? transactionDetails.beneficiaryName ?? transactionDetails.beneficiaryFullName ?? transactionDetails.accountName
+    ?? transactionDetails.accountHolderName;
   const displayTitle = transferDebit ? (recipientName ? "Transfer to " + recipientName : "Transfer") : transaction.description || direction;
   return (
     <CustomerBankingLayout websiteUid={websiteUid}>
