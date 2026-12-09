@@ -310,7 +310,8 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
     ? "#16a34a"
     : ["pending", "processing", "confirming"].includes(receipt.status.toLowerCase()) ? "#d97706" : "#dc2626";
   const badgeText = statusText + (isSuccessfulReceiptStatus(receipt.status) ? "*" : "");
-  const badgeWidth = Math.max(76, doc.widthOfString(badgeText, { font: "Helvetica-Bold", size: 9 }) + 22);
+  doc.font("Helvetica-Bold").fontSize(9);
+  const badgeWidth = Math.max(76, doc.widthOfString(badgeText) + 22);
   doc.save();
   doc.roundedRect(right - badgeWidth, logoY + 13, badgeWidth, 22, 11).fill(isBankingReceipt ? "#10251b" : "#e8f5ec");
   doc.fillColor(statusColor).font("Helvetica-Bold").fontSize(9)
