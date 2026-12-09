@@ -42,9 +42,11 @@ function transactionTitle(item: any) {
   if (item.transactionType === "transfer") {
     const incoming = directionLabel(item.direction, item.transactionType) === "Incoming";
     const party = incoming ? item.sender : item.receiver;
-    const details = item.beneficiaryDetails ?? item.metadata?.beneficiaryDetails ?? {};
-    const name = party?.name ?? (incoming ? item.senderName : item.receiverName)
-      ?? (incoming ? undefined : details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName);
+    const details = item.beneficiaryDetails ?? item.metadata?.beneficiaryDetails ?? item.metadata ?? {};
+    const name = party?.name ?? (incoming ? item.senderName ?? item.sender_name : item.receiverName ?? item.receiver_name)
+      ?? (incoming ? undefined : details.recipientAccountName ?? details.recipientName ?? details.recipientFullName
+        ?? details.beneficiaryName ?? details.beneficiaryFullName ?? details.accountName
+        ?? details.accountHolderName ?? details.receiverName ?? details.name);
     if (typeof name === "string" && name.trim()) return `Transfer ${incoming ? "from" : "to"} ${name.trim()}`;
     return "Transfer";
   }
@@ -129,8 +131,11 @@ export default function BankingTransactionsPage({ params }: Props) {
   const transferNameByReference = useMemo(() => {
     const lookup = new Map<string, string>();
     (transfers as any[]).forEach((transfer) => {
-      const details = transfer.beneficiaryDetails ?? {};
-      const name = transfer.receiver?.name ?? details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName;
+      const details = transfer.beneficiaryDetails ?? transfer.metadata?.beneficiaryDetails ?? transfer.metadata ?? {};
+      const name = transfer.receiver?.name ?? transfer.receiverName ?? transfer.receiver_name
+        ?? details.recipientAccountName ?? details.recipientName ?? details.recipientFullName
+        ?? details.beneficiaryName ?? details.beneficiaryFullName ?? details.accountName
+        ?? details.accountHolderName ?? details.receiverName ?? details.name;
       if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
     });
     return lookup;
