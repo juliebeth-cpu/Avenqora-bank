@@ -160,12 +160,15 @@ export default function BankingDashboardPage({ params }: Props) {
   const transferNameByReference = useMemo(() => {
     const lookup = new Map<string, string>();
     (transfers as any[]).forEach((transfer) => {
-      const details = transfer.beneficiaryDetails ?? transfer.metadata?.beneficiaryDetails ?? transfer.metadata ?? {};
+      const details = transfer.beneficiaryDetails ?? transfer.beneficiary_details ?? transfer.metadata?.beneficiaryDetails ?? transfer.metadata ?? {};
       const name = transfer.receiver?.name ?? transfer.receiverName ?? transfer.receiver_name
         ?? details.recipientAccountName ?? details.recipientName ?? details.recipientFullName
         ?? details.beneficiaryName ?? details.beneficiaryFullName ?? details.accountName
         ?? details.accountHolderName ?? details.receiverName ?? details.name;
-      if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
+      if (typeof name === "string" && name.trim()) {
+        lookup.set(String(transfer.reference), name.trim());
+        lookup.set(String(transfer.id), name.trim());
+      }
     });
     return lookup;
   }, [transfers]);
@@ -393,7 +396,7 @@ export default function BankingDashboardPage({ params }: Props) {
                   <div key={transaction.id} className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 shadow-sm sm:px-4 ${isDark ? "bg-[#13243b]" : "bg-white/75"}`} data-testid={`row-transaction-${transaction.id}`}>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transaction.transactionType === "transfer" && transferNameByReference.get(String(transaction.reference)) ? `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${transferNameByReference.get(String(transaction.reference))}` : transactionTitle(transaction)}</p>
+                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transaction.transactionType === "transfer" && (transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId))) ? `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId))}` : transactionTitle(transaction)}</p>
                       <p className={`mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px] ${isDark ? "text-slate-300" : "text-slate-500"}`}>
                         {displayType(transaction.transactionType)}
                         {(isSuccessful(transaction.status) ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt)
