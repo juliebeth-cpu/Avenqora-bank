@@ -131,12 +131,15 @@ export default function BankingTransactionsPage({ params }: Props) {
   const transferNameByReference = useMemo(() => {
     const lookup = new Map<string, string>();
     (transfers as any[]).forEach((transfer) => {
-      const details = transfer.beneficiaryDetails ?? transfer.metadata?.beneficiaryDetails ?? transfer.metadata ?? {};
+      const details = transfer.beneficiaryDetails ?? transfer.beneficiary_details ?? transfer.metadata?.beneficiaryDetails ?? transfer.metadata ?? {};
       const name = transfer.receiver?.name ?? transfer.receiverName ?? transfer.receiver_name
         ?? details.recipientAccountName ?? details.recipientName ?? details.recipientFullName
         ?? details.beneficiaryName ?? details.beneficiaryFullName ?? details.accountName
         ?? details.accountHolderName ?? details.receiverName ?? details.name;
-      if (typeof name === "string" && name.trim()) lookup.set(String(transfer.reference), name.trim());
+      if (typeof name === "string" && name.trim()) {
+        lookup.set(String(transfer.reference), name.trim());
+        lookup.set(String(transfer.id), name.trim());
+      }
     });
     return lookup;
   }, [transfers]);
@@ -264,7 +267,7 @@ export default function BankingTransactionsPage({ params }: Props) {
                       <Link href={`${base}/transactions/${item.id}`} className="flex min-w-0 items-center gap-3">
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${incoming ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"}`}><Icon className="h-4 w-4" /></span>
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-slate-200">{item.transactionType === "transfer" && transferNameByReference.get(String(item.reference)) ? `Transfer ${directionLabel(item.direction, item.transactionType) === "Incoming" ? "from" : "to"} ${transferNameByReference.get(String(item.reference))}` : transactionTitle(item)}</span>
+                          <span className="block truncate text-sm font-semibold text-slate-200">{item.transactionType === "transfer" && (transferNameByReference.get(String(item.reference)) ?? transferNameByReference.get(String(item.sourceId))) ? `Transfer ${directionLabel(item.direction, item.transactionType) === "Incoming" ? "from" : "to"} ${transferNameByReference.get(String(item.reference)) ?? transferNameByReference.get(String(item.sourceId))}` : transactionTitle(item)}</span>
                           <span className="mt-1 block truncate text-xs text-slate-500">{item.transactionType === "transfer" ? "" : item.reference + " · "}{item.createdAt ? formatBankingDateTime(item.createdAt, regional, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable"}</span>
                           <span className={`mt-1 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold md:hidden ${statusClass(item.status)}`}>
                             {pending && <Pencil aria-label="Pending review" className="h-3 w-3 text-amber-300" />}
