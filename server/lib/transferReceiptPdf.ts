@@ -244,19 +244,16 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   if (!receipt.recipientName?.trim() && receipt.reference) {
     try {
       const { pool } = await import("../db.js");
-      const result = await pool.query(
-        "SELECT beneficiary_details FROM transfers WHERE reference=$1 LIMIT 1",
-        [receipt.reference],
-      );
+      const result = await pool.query("SELECT beneficiary_details FROM transfers WHERE reference=$1 LIMIT 1", [receipt.reference]);
       const details = result.rows[0]?.beneficiary_details && typeof result.rows[0].beneficiary_details === "object"
-        ? result.rows[0].beneficiary_details
-        : {};
+        ? result.rows[0].beneficiary_details : {};
       receipt.recipientName = [details.recipientAccountName, details.recipientName, details.beneficiaryName, details.accountName]
         .find((value: unknown) => typeof value === "string" && value.trim())?.trim();
     } catch {
       // Keep receipt generation available if recipient lookup is unavailable.
     }
   }
+
   const PDFDocument = (await import("pdfkit")).default;
   const doc = new PDFDocument({ size: "A4", margin: 46 });
   const chunks: Buffer[] = [];
@@ -276,187 +273,148 @@ export async function renderTransferReceiptPdf({ receipt, context }: TransferRec
   const isBankingReceipt = context.websiteType === "banking";
   const logo = context.logo;
   if (isBankingReceipt) drawBankingReceiptLogoWatermark(doc, logo ?? null);
+
+  const ink = isBankingReceipt ? "#f8fafc" : "#17212b";
+  const muted = isBankingReceipt ? "#cbd5e1" : "#27313a";
+  const faint = isBankingReceipt ? "#64748b" : "#68737d";
+  const gold = "#f5c76b";
+  const divider = isBankingReceipt ? "#30343b" : "#c8cdd2";
   const logoHeight = 42;
   const logoWidth = logo
-    ? logo.aspectRatio > 1.55
-      ? Math.min(92, Math.max(58, logo.aspectRatio * logoHeight))
-      : logoHeight
+    ? logo.aspectRatio > 1.55 ? Math.min(92, Math.max(58, logo.aspectRatio * logoHeight)) : logoHeight
     : logoHeight;
-  const logoX = left;
   const logoY = 38;
 
   if (logo) {
     doc.save();
     if (logo.aspectRatio > 1.55) {
-      doc.roundedRect(logoX, logoY, logoWidth, logoHeight, 8).clip();
-      doc.image(logo.buffer, logoX, logoY, { fit: [logoWidth, logoHeight], align: "center", valign: "center" });
+      doc.roundedRect(left, logoY, logoWidth, logoHeight, 8).clip();
+      doc.image(logo.buffer, left, logoY, { fit: [logoWidth, logoHeight], align: "center", valign: "center" });
     } else {
-      doc.circle(logoX + logoHeight / 2, logoY + logoHeight / 2, logoHeight / 2).clip();
-      doc.image(logo.buffer, logoX, logoY, { fit: [logoHeight, logoHeight], align: "center", valign: "center" });
+      doc.circle(left + logoHeight / 2, logoY + logoHeight / 2, logoHeight / 2).clip();
+      doc.image(logo.buffer, left, logoY, { fit: [logoHeight, logoHeight], align: "center", valign: "center" });
     }
     doc.restore();
-  } else if (context.websiteType === "banking") {
-    drawFallbackBankMark(doc, logoX, logoY, logoHeight);
-  } else {
-    doc.circle(logoX + logoHeight / 2, logoY + logoHeight / 2, logoHeight / 2).fill("#e8edf2");
-    doc.fillColor("#253342").font("Helvetica-Bold").fontSize(18)
-      .text(context.websiteName.trim().charAt(0).toUpperCase() || "B", logoX, logoY + 12, {
-        width: logoHeight,
-        align: "center",
-      });
+  } else if (isBankingReceipt) {
+    drawFallbackBankMark(doc, left, logoY, logoHeight);
   }
 
   const nameX = left + logoWidth + 12;
-  doc.fillColor(isBankingReceipt ? "#f8fafc" : "#17212b").font("Helvetica-Bold").fontSize(context.websiteType === "banking" ? 18 : 13)
-    .text(context.websiteName, nameX, context.websiteType === "banking" ? logoY + 10 : logoY + 12, { width: right - nameX });
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(17)
+    .text(context.websiteName.toUpperCase(), nameX, logoY + 5, { width: right - nameX - 112 });
+  doc.fillColor(muted).font("Helvetica").fontSize(10)
+    .text("Transaction confirmation", nameX, logoY + 26, { width: right - nameX - 112 });
 
-  let y = 106;
-  const title = context.websiteType === "banking"
-    ? "TRANSACTION RECEIPT"
-    : context.bankingRegion === "EUROPE" ? "European Transfer Confirmation" : "Funds Transfer Confirmation";
-  doc.fillColor(isBankingReceipt ? "#f8fafc" : "#111820").font("Helvetica-Bold").fontSize(context.websiteType === "banking" ? 17 : 19)
-    .text(title, left, y, { width: contentWidth });
-  y = doc.y + 14;
+  const statusText = bankingReceiptStatusLabel(receipt.status);
+  const statusColor = isSuccessfulReceiptStatus(receipt.status)
+    ? "#16a34a"
+    : ["pending", "processing", "confirming"].includes(receipt.status.toLowerCase()) ? "#d97706" : "#dc2626";
+  const badgeText = statusText + (isSuccessfulReceiptStatus(receipt.status) ? "*" : "");
+  const badgeWidth = Math.max(76, doc.widthOfString(badgeText, { font: "Helvetica-Bold", size: 9 }) + 22);
+  doc.save();
+  doc.roundedRect(right - badgeWidth, logoY + 13, badgeWidth, 22, 11).fill(isBankingReceipt ? "#10251b" : "#e8f5ec");
+  doc.fillColor(statusColor).font("Helvetica-Bold").fontSize(9)
+    .text(badgeText, right - badgeWidth + 8, logoY + 19, { width: badgeWidth - 16, align: "center" });
+  doc.restore();
 
-  const line = () => {
-    if (isBankingReceipt) return;
-    doc.moveTo(left, y).lineTo(right, y).lineWidth(0.7).strokeColor("#59636d").stroke();
-    y += 10;
+  let y = 112;
+  const rule = () => {
+    doc.moveTo(left, y).lineTo(right, y).lineWidth(0.7).strokeColor(divider).stroke();
+    y += 18;
   };
-  const drawRows = (rows: Array<[string, string | null | undefined]>) => {
-    for (const [label, rawValue] of rows) {
-      if (rawValue === null || rawValue === undefined || rawValue.trim() === "") continue;
-      const valueWidth = contentWidth - 198;
-      const valueHeight = doc.font("Helvetica").fontSize(9)
-        .heightOfString(rawValue, { width: valueWidth, lineGap: 1 });
-      const rowHeight = Math.max(19, valueHeight + 6);
-      doc.fillColor(isBankingReceipt ? "#cbd5e1" : "#27313a").font("Helvetica-Bold").fontSize(9)
-        .text(label, left, y + 3, { width: 184 });
-      doc.fillColor(isBankingReceipt ? "#f8fafc" : "#111820").font("Helvetica").fontSize(9)
-        .text(rawValue, left + 198, y + 3, { width: valueWidth, lineGap: 1 });
-      y += rowHeight;
-      if (!isBankingReceipt) {
-        doc.moveTo(left, y).lineTo(right, y).lineWidth(0.35).strokeColor("#c8cdd2").stroke();
-      }
-    }
-    y += 5;
-  };
+  rule();
 
-  const transactionDate = formatDate(getTransactionDateTime(receipt), locale, timeZone);
-  const topRows: Array<[string, string | null | undefined]> = [
-    ["Transaction type", transferTypeLabel(receipt.transferType ?? receipt.paymentMethod)],
-    ["Transaction", receipt.recipientName ? "Transfer to " + receipt.recipientName : "Transfer"],
-    ["Transaction reference", receipt.reference ?? receipt.receiptNumber],
-    ["Payment method", receipt.paymentMethod],
-  ];
-  if (isBankingReceipt) {
-    topRows.push(["Transaction Date/Time", transactionDate]);
-  } else {
-    const orderDate = formatDate(receipt.orderAt ?? receipt.issuedAt, locale, timeZone);
-    const executionDate = formatDate(receipt.executionAt, locale, timeZone);
-    topRows.push([context.bankingRegion === "EUROPE" ? "Booking date" : "Order date/time", orderDate]);
-    if (receipt.status.toLowerCase() === "completed" && executionDate) {
-      topRows.push(["Execution date/time", executionDate]);
-    }
-  }
-  if (isBankingReceipt) {
-    topRows.push(...bankingReceiptStatusRows(receipt.status, receipt.rejectionReason));
-  } else {
-    topRows.push(["Status", statusLabel(receipt.status)]);
-  }
-  drawRows(topRows);
-
-  line();
-  const beneficiaryRows: Array<[string, string | null | undefined]> = [
-    ["Sender / account holder", receipt.senderName],
-    ["Debit account", receipt.senderAccount ? `${receipt.accountType ? `${receipt.accountType} · ` : ""}${maskReceiptAccount(receipt.senderAccount)}` : null],
-    ...(receipt.beneficiaryBankName ? [["Beneficiary bank", receipt.beneficiaryBankName] as [string, string]] : []),
-    ["Beneficiary", receipt.recipientName],
-    ...(context.bankingRegion === "EUROPE"
-      ? [
-          ["Beneficiary IBAN", maskReceiptAccount(receipt.recipientIban)] as [string, string | null],
-          ["BIC / SWIFT", receipt.swiftBic] as [string, string | null],
-        ]
-      : [
-          ["Beneficiary account", maskReceiptAccount(receipt.recipientAccount)] as [string, string | null],
-          ["ABA routing number", receipt.routingNumber] as [string, string | null],
-        ]),
-    ...(context.bankingRegion === "EUROPE" && receipt.recipientAccount
-      ? [["Beneficiary account", maskReceiptAccount(receipt.recipientAccount)] as [string, string]]
-      : []),
-    ["Payment reference", receipt.paymentReference],
-  ];
-  drawRows(beneficiaryRows);
-
-  line();
   const principal = receipt.grossAmount ?? receipt.amount;
   const fee = receipt.fee ?? "0";
   const totalDebit = receipt.totalDebit ?? (Number(principal) + Number(fee)).toFixed(2);
-  const amountRows: Array<[string, string]> = [
-    [context.bankingRegion === "EUROPE" ? "Transfer amount" : "Principal amount", formatMoney(principal, receipt.currency, locale)],
+  doc.fillColor(muted).font("Helvetica").fontSize(11)
+    .text("TRANSFER AMOUNT", left, y + 3, { width: contentWidth, align: "center" });
+  y += 27;
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(29)
+    .text(formatMoney(totalDebit, receipt.currency, locale), left, y, { width: contentWidth, align: "center" });
+  y += 43;
+  const transferDescription = receipt.currency.toUpperCase() + " · " + (transferTypeLabel(receipt.transferType) ?? "Bank transfer");
+  doc.fillColor(muted).font("Helvetica").fontSize(12)
+    .text(transferDescription, left, y, { width: contentWidth, align: "center" });
+  y += 36;
+  rule();
+
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(15)
+    .text("Transaction details", left, y, { width: contentWidth });
+  y += 34;
+
+  const fieldWidth = 218;
+  const detailX = left + fieldWidth + 12;
+  const detailWidth = right - detailX;
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(10).text("Field", left, y, { width: fieldWidth });
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(10).text("Details", detailX, y, { width: detailWidth });
+  y += 24;
+  doc.moveTo(left, y).lineTo(right, y).lineWidth(0.65).strokeColor(divider).stroke();
+  y += 9;
+
+  const transactionDate = formatDate(getTransactionDateTime(receipt), locale, timeZone);
+  const accountLabel = receipt.senderAccount
+    ? (receipt.accountType ? receipt.accountType + " " : "") + (maskReceiptAccount(receipt.senderAccount) ?? "")
+    : null;
+  const detailRows: Array<[string, string | null | undefined, boolean?]> = [
+    ["Recipient", receipt.recipientName],
+    ["Beneficiary bank", receipt.beneficiaryBankName],
+    ["Beneficiary account", maskReceiptAccount(receipt.recipientAccount)],
+    ["Sender", receipt.senderName],
+    ["Debit account", accountLabel],
     ["Transfer fee", formatMoney(fee, receipt.currency, locale)],
-    [context.bankingRegion === "EUROPE" ? "Total amount" : "Total debit amount", formatMoney(totalDebit, receipt.currency, locale)],
+    ["Total debited", formatMoney(totalDebit, receipt.currency, locale), true],
+    ["Date/time", transactionDate],
   ];
-  for (const [index, [label, value]] of amountRows.entries()) {
-    const total = index === amountRows.length - 1;
-    doc.fillColor(isBankingReceipt ? (total ? "#f5c76b" : "#cbd5e1") : "#17212b").font(total ? "Helvetica-Bold" : "Helvetica").fontSize(total ? 11 : 9)
-      .text(label, left, y + 3, { width: 240 });
-    doc.fillColor(isBankingReceipt ? (total ? "#f5c76b" : "#f8fafc") : "#111820").font(total ? "Helvetica-Bold" : "Helvetica").fontSize(total ? 11 : 9)
-      .text(value, right - 174, y + 3, { width: 174, align: "right" });
-    y += total ? 25 : 20;
+
+  for (const [label, rawValue, emphasized] of detailRows) {
+    if (rawValue === null || rawValue === undefined || rawValue.trim() === "") continue;
+    const valueHeight = doc.font("Helvetica").fontSize(10).heightOfString(rawValue, { width: detailWidth, lineGap: 2 });
+    const rowHeight = Math.max(34, valueHeight + 16);
+    doc.fillColor(ink).font(emphasized ? "Helvetica-Bold" : "Helvetica").fontSize(10)
+      .text(label, left, y + 8, { width: fieldWidth });
+    doc.fillColor(emphasized ? gold : ink).font(emphasized ? "Helvetica-Bold" : "Helvetica").fontSize(10)
+      .text(rawValue, detailX, y + 8, { width: detailWidth, lineGap: 2 });
+    y += rowHeight;
+    doc.moveTo(left, y).lineWidth(0.55).strokeColor(divider).stroke();
   }
 
-  if (isBankingReceipt) {
-    y += 18;
-  } else {
-    y += 11;
-    line();
-    y += 3;
-  }
+  y += 22;
+  rule();
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(15).text("Reference number", left, y, { width: contentWidth });
+  y += 30;
+  doc.fillColor(muted).font("Helvetica").fontSize(10)
+    .text("Unique transaction reference", left, y + 3, { width: 205 });
+  doc.fillColor(ink).font("Helvetica-Bold").fontSize(10)
+    .text(receipt.reference ?? receipt.receiptNumber, left + 215, y + 3, { width: contentWidth - 215, align: "right" });
+  y += 28;
+  rule();
+
   const supportContacts = [context.supportPhone, context.supportEmail].filter((value): value is string => Boolean(value?.trim()));
   if (supportContacts.length > 0) {
-    doc.fillColor(isBankingReceipt ? "#94a3b8" : "#505b65").font("Helvetica").fontSize(8)
-      .text(`Customer care: ${supportContacts.join(" · ")}`, left, y, {
-        width: contentWidth,
-        lineGap: 2,
+    doc.fillColor(muted).font("Helvetica").fontSize(8)
+      .text("For assistance, contact Avenqora Bank through its verified support channels: " + supportContacts.join(" · "), left, y, {
+        width: contentWidth, lineGap: 2,
       });
-    y = doc.y + 7;
+    y = doc.y + 8;
   }
 
-  const insuranceNotice = getBankingDepositInsuranceNotice(
-    context.websiteType,
-    context.bankingRegion,
-    receipt.status,
-  );
-  if (isBankingReceipt) {
-    const footerHeight = insuranceNotice ? 62 : 36;
-    const footerTop = doc.page.height - 66 - footerHeight;
-    if (y > footerTop) {
-      doc.addPage();
-      y = 46;
-    } else {
-      y = footerTop;
-    }
-  }
+  // Preserve the existing insurance-notice eligibility and wording unchanged.
+  const insuranceNotice = getBankingDepositInsuranceNotice(context.websiteType, context.bankingRegion, receipt.status);
   if (insuranceNotice) {
-    doc.fillColor("#505b65").font("Helvetica").fontSize(7)
-      .text(insuranceNotice, left, y, { width: contentWidth, lineGap: 1 });
-    y = doc.y + 5;
+    doc.fillColor(faint).font("Helvetica").fontSize(7).text(insuranceNotice, left, y, { width: contentWidth, lineGap: 1 });
+    y = doc.y + 6;
   }
 
   if (context.websiteType === "banking") {
-    const copyright = `© ${new Date().getFullYear()} ${context.websiteName}. All rights reserved.`;
-    doc.fillColor(isBankingReceipt ? "#64748b" : "#68737d").font("Helvetica").fontSize(7)
-      .text(copyright, left, y, { width: contentWidth, align: "center" });
-    y = doc.y + 3;
+    const copyright = "© " + new Date().getFullYear() + " " + context.websiteName + ". All rights reserved.";
+    doc.fillColor(faint).font("Helvetica").fontSize(7)
+      .text(copyright, left, Math.max(y, doc.page.height - 54), { width: contentWidth, align: "center" });
     const privacyPolicyUrl = safePrivacyPolicyUrl(context.privacyPolicyUrl);
     if (privacyPolicyUrl) {
-      doc.fillColor(isBankingReceipt ? "#d6b56d" : "#3f566e").font("Helvetica").fontSize(7)
-        .text("Privacy Policy", left, y, {
-          width: contentWidth,
-          align: "center",
-          link: privacyPolicyUrl,
-          underline: true,
+      doc.fillColor("#d6b56d").font("Helvetica").fontSize(7)
+        .text("Privacy Policy", left, Math.max(y + 12, doc.page.height - 40), {
+          width: contentWidth, align: "center", link: privacyPolicyUrl, underline: true,
         });
     }
   }
