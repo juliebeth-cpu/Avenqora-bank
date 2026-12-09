@@ -47,6 +47,8 @@ interface TransactionRecord {
   senderName?: string | null;
   receiverName?: string | null;
   beneficiaryDetails?: Record<string, any> | null;
+  metadata?: Record<string, any> | null;
+  sourceId?: string | number | null;
   reference?: string | null;
 }
 interface ResumableDepositRecord {
@@ -93,7 +95,11 @@ function transactionTitle(transaction: TransactionRecord) {
   if (transaction.transactionType === "transfer") {
     const counterparty = transaction.direction === "incoming"
       ? transaction.sender?.name ?? transaction.senderName
-      : transaction.receiver?.name ?? transaction.receiverName ?? transaction.beneficiaryDetails?.recipientAccountName ?? transaction.beneficiaryDetails?.recipientName ?? transaction.beneficiaryDetails?.recipientFullName ?? transaction.beneficiaryDetails?.beneficiaryName ?? transaction.beneficiaryDetails?.beneficiaryFullName ?? transaction.beneficiaryDetails?.accountName ?? transaction.beneficiaryDetails?.accountHolderName;
+      : transaction.receiver?.name ?? transaction.receiverName
+        ?? transaction.beneficiaryDetails?.recipientAccountName ?? transaction.beneficiaryDetails?.recipientName ?? transaction.beneficiaryDetails?.recipientFullName
+        ?? transaction.beneficiaryDetails?.beneficiaryName ?? transaction.beneficiaryDetails?.beneficiaryFullName ?? transaction.beneficiaryDetails?.accountName ?? transaction.beneficiaryDetails?.accountHolderName
+        ?? transaction.metadata?.beneficiaryDetails?.recipientAccountName ?? transaction.metadata?.beneficiaryDetails?.recipientName
+        ?? transaction.metadata?.beneficiaryDetails?.recipientFullName ?? transaction.metadata?.recipientAccountName ?? transaction.metadata?.recipientName;
     if (counterparty?.trim()) {
       return `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${counterparty.trim()}`;
     }
@@ -166,8 +172,8 @@ export default function BankingDashboardPage({ params }: Props) {
         ?? details.beneficiaryName ?? details.beneficiaryFullName ?? details.accountName
         ?? details.accountHolderName ?? details.receiverName ?? details.name;
       if (typeof name === "string" && name.trim()) {
-        lookup.set(String(transfer.reference), name.trim());
-        lookup.set(String(transfer.id), name.trim());
+        if (transfer.reference) lookup.set(String(transfer.reference), name.trim());
+        if (transfer.id !== undefined && transfer.id !== null) lookup.set(String(transfer.id), name.trim());
       }
     });
     return lookup;
@@ -253,7 +259,7 @@ export default function BankingDashboardPage({ params }: Props) {
     return () => controller.abort();
   }, [primaryCurrency, activeDisplayCurrency]);
 
-  const transactions: TransactionRecord[] = (dashboard?.recentTransactions ?? []).slice(0, 3);
+  const transactions: TransactionRecord[] = (dashboard?.recentTransactions ?? []).slice(0, 10);
   const resumableDeposits: ResumableDepositRecord[] = (dashboard?.resumableDeposits ?? []).filter((deposit: ResumableDepositRecord) =>
     !deposit.sessionExpiresAt || new Date(deposit.sessionExpiresAt).getTime() > serverNow,
   );
@@ -379,7 +385,7 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
           {dashboardQuery.isLoading ? (
             <div className="space-y-2" aria-label="Loading activity">
-              {[0, 1, 2].map((item) => <div key={item} className="flex items-center gap-3 px-4 py-4 sm:px-5"><div className="h-10 w-10 animate-pulse rounded-full bg-[var(--bank-surface-soft)]" /><div className="flex-1 space-y-2"><div className="h-3 w-36 animate-pulse rounded bg-[var(--bank-surface-soft)]" /><div className="h-2.5 w-24 animate-pulse rounded bg-[var(--bank-surface-soft)]" /></div><div className="h-3 w-16 animate-pulse rounded bg-[var(--bank-surface-soft)]" /></div>)}
+              {Array.from({ length: 10 }, (_, item) => item).map((item) => <div key={item} className="flex items-center gap-3 px-4 py-4 sm:px-5"><div className="h-10 w-10 animate-pulse rounded-full bg-[var(--bank-surface-soft)]" /><div className="flex-1 space-y-2"><div className="h-3 w-36 animate-pulse rounded bg-[var(--bank-surface-soft)]" /><div className="h-2.5 w-24 animate-pulse rounded bg-[var(--bank-surface-soft)]" /></div><div className="h-3 w-16 animate-pulse rounded bg-[var(--bank-surface-soft)]" /></div>)}
             </div>
           ) : transactions.length === 0 ? (
             <div className="px-5 py-9 text-center" data-testid="empty-recent-transactions">
@@ -396,7 +402,7 @@ export default function BankingDashboardPage({ params }: Props) {
                   <div key={transaction.id} className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 shadow-sm sm:px-4 ${isDark ? "bg-[#13243b]" : "bg-white/75"}`} data-testid={`row-transaction-${transaction.id}`}>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transaction.transactionType === "transfer" && (transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId))) ? `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId))}` : transactionTitle(transaction)}</p>
+                      <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transaction.transactionType === "transfer" && (transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId ?? transaction.metadata?.sourceId))) ? `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId ?? transaction.metadata?.sourceId))}` : transactionTitle(transaction)}</p>
                       <p className={`mt-0.5 flex min-w-0 items-center gap-1 truncate text-[10px] ${isDark ? "text-slate-300" : "text-slate-500"}`}>
                         {displayType(transaction.transactionType)}
                         {(isSuccessful(transaction.status) ? transaction.completedAt ?? transaction.createdAt : transaction.createdAt)
