@@ -62,10 +62,10 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
           borderColor: appearance === "banking" ? "#071a3b" : mode === "light" ? "#e1e7eb" : "#31414b",
         }}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
           <Link
             href={`${base}/dashboard`}
-            className="flex min-w-0 items-center gap-3"
+            className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3"
             aria-label={bankName || t("Dashboard")}
             data-testid="link-banking-brand-home"
           >
@@ -84,7 +84,7 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
             )}
             {bankName && <span className="min-w-0">
               <span
-                className={cn("block truncate text-sm font-semibold", appearance === "banking" ? "text-white" : "text-[var(--bank-text)]")}
+                className={cn("block whitespace-nowrap text-[11px] font-bold tracking-[0.02em] sm:text-sm", appearance === "banking" ? "text-white" : "text-[var(--bank-text)]")}
                 data-testid="text-banking-brand"
               >
                 {bankName.toUpperCase()}
@@ -92,14 +92,14 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
             </span>}
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             {config.enabled && config.allowCustomerOverride && (
               <select
                 value={locale}
                 onChange={(event) => void setLanguage(event.target.value as typeof locale)}
                 aria-label={t("Language")}
                 data-testid="select-banking-language"
-                className="h-9 max-w-[76px] rounded-lg border border-white/20 bg-[#071a3b] px-2 text-xs font-semibold text-white outline-none focus:ring-2 focus:ring-white/40"
+                className="h-9 max-w-[68px] rounded-lg border border-white/20 bg-[#071a3b] px-1.5 text-[11px] font-semibold text-white outline-none focus:ring-2 focus:ring-white/40 sm:max-w-[76px] sm:px-2 sm:text-xs"
               >
                 {([["en", "🇬🇧 EN"], ["es", "🇪🇸 ES"], ["de", "🇩🇪 DE"]] as const)
                   .filter(([code]) => config.supportedLocales.includes(code))
@@ -128,12 +128,12 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
                 logout();
                 navigate(`${base}/login`);
               }}
-              className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              className="flex h-10 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10 sm:w-auto sm:gap-2 sm:px-3 sm:text-sm"
               aria-label={t("Logout")}
               data-testid="button-banking-logout"
             >
               <LogOut className="h-4 w-4" />
-              <span>{t("Logout")}</span>
+              <span className="hidden sm:inline">{t("Logout")}</span>
             </button>
           </div>
         </div>
