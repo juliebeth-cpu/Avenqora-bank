@@ -21,7 +21,7 @@ interface Props {
 export default function CustomerBankingLayout({ children, websiteUid, websiteName, appearance = "dark" }: Props) {
   const { customer, logout } = useBankingAuth();
   const { mode } = useWebsiteTheme();
-  const { t } = useCustomerLocalization();
+  const { t, locale, setLanguage, config } = useCustomerLocalization();
   const [location, navigate] = useLocation();
   const brandQuery = useQuery({
     queryKey: ["website-theme", websiteUid],
@@ -87,12 +87,25 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
                 className={cn("block truncate text-sm font-semibold", appearance === "banking" ? "text-white" : "text-[var(--bank-text)]")}
                 data-testid="text-banking-brand"
               >
-                {bankName}
+                {bankName.toUpperCase()}
               </span>
             </span>}
           </Link>
 
           <div className="flex items-center gap-2">
+            {config.enabled && config.allowCustomerOverride && (
+              <select
+                value={locale}
+                onChange={(event) => void setLanguage(event.target.value as typeof locale)}
+                aria-label={t("Language")}
+                data-testid="select-banking-language"
+                className="h-9 max-w-[76px] rounded-lg border border-white/20 bg-[#071a3b] px-2 text-xs font-semibold text-white outline-none focus:ring-2 focus:ring-white/40"
+              >
+                {([["en", "🇬🇧 EN"], ["es", "🇪🇸 ES"], ["de", "🇩🇪 DE"]] as const)
+                  .filter(([code]) => config.supportedLocales.includes(code))
+                  .map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+              </select>
+            )}
             <Link
               href={`${base}/notifications`}
               className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10", appearance === "banking" ? "text-white" : "text-[var(--bank-muted)]")}
