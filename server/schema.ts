@@ -61,6 +61,7 @@ export const customers = pgTable("customers", {
   suspensionReason: text("suspension_reason"),
   kycStatus: text("kyc_status").notNull().default("not_submitted"),
   emailVerified: boolean("email_verified").notNull().default(false),
+  profilePhotoUrl: text("profile_photo_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
