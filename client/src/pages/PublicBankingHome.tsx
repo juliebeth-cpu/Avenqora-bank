@@ -207,7 +207,7 @@ export default function PublicBankingHomePage({ websiteUid, siteName, primary, l
 
           {/* CTA buttons */}
           <div className="flex items-center gap-2">
-            <Link href={loginHref} className="hidden sm:inline-flex text-sm px-4 py-2 rounded-lg border border-white/15 hover:bg-white/5 transition-colors font-medium">Sign In</Link>
+            <Link href={loginHref} className="inline-flex text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-lg border border-white/15 hover:bg-white/5 transition-colors font-medium">Sign In</Link>
             <Link href={registerHref} className="inline-flex text-sm px-4 py-2 rounded-lg font-semibold transition-all hover:opacity-90 shadow-lg" style={{ backgroundColor: primary }}>Open Account</Link>
             {/* Mobile hamburger */}
             <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden p-2 ml-1 text-slate-400 hover:text-white">
