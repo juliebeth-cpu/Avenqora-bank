@@ -181,6 +181,7 @@ export function WebsiteThemeProvider({ children }: { children: React.ReactNode }
         type="button"
         onClick={toggleMode}
         className="website-theme-switcher"
+        style={location === `/banking/${websiteUid}/dashboard` ? { top: "5.25rem" } : undefined}
         aria-label={`Switch to ${mode === "dark" ? "light" : "dark"} theme`}
         title={`Switch to ${mode === "dark" ? "light" : "dark"} theme`}
       >
