@@ -120,10 +120,12 @@ export async function sendStandaloneNotification(input: {
       values.recipientName = String(details.recipientAccountName ?? details.recipientName ?? details.beneficiaryName ?? details.accountName ?? values.recipientName ?? "").trim() || "the recipient";
     }
     const title = input.event === "transfer_update" && values.recipientName ? "Transfer to " + values.recipientName : render(template.title, values);
-    const message = input.event === "transfer_update"
-      ? "Your transfer to " + (values.recipientName || "the recipient") + " of " + values.amount + " " + values.currency + " is " + values.status + "."
-      : render(template.message, values);
     const status = (input.values?.status ?? "").toLowerCase();
+    const message = input.event === "transfer_update"
+      ? status === "rejected"
+        ? "Your transfer to " + (values.recipientName || "the recipient") + " of " + values.amount + " " + values.currency + " was rejected. Reason: " + (values.adminNotes || "Please contact customer support for assistance.") 
+        : "Your transfer to " + (values.recipientName || "the recipient") + " of " + values.amount + " " + values.currency + " is " + values.status + "."
+      : render(template.message, values);
     const notificationType = /reject|declin|fail|cancel/.test(status) || input.event.includes("declined")
       ? "error"
       : /approv|complet|success/.test(status) || input.event.includes("success") ? "success" : "info";
