@@ -1169,8 +1169,8 @@ function translateCustomerDom(locale: CustomerLocaleCode) {
   if (typeof document === "undefined") return;
   const dictionary = { ...translations[locale], ...(bankingUiTranslations[locale] ?? {}) };
   const translate = (source: string) => {
-    const leading = source.match(/^\\s*/)?.[0] ?? "";
-    const trailing = source.match(/\\s*$/)?.[0] ?? "";
+    const leading = source.match(/^\s*/)?.[0] ?? "";
+    const trailing = source.match(/\s*$/)?.[0] ?? "";
     const key = source.slice(leading.length, source.length - trailing.length);
     return Object.prototype.hasOwnProperty.call(dictionary, key) ? leading + dictionary[key] + trailing : source;
   };
