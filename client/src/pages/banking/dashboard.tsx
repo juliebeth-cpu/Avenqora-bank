@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDownLeft, ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Bell,
   ChevronRight, CreditCard,
-  Eye, EyeOff, FileText, History, MessageSquare, RefreshCw, Send, Wallet,
+  Eye, EyeOff, FileText, History, MessageSquare, RefreshCw, Send, Wallet, Copy, Check,
   type LucideIcon,
 } from "lucide-react";
 import { useBankingAuth } from "@/lib/banking-auth";
@@ -135,6 +135,7 @@ export default function BankingDashboardPage({ params }: Props) {
   const { mode } = useWebsiteTheme();
   const isDark = mode === "dark";
   const [balanceVisible, setBalanceVisible] = useState(true);
+  const [accountCopied, setAccountCopied] = useState(false);
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [clockNow, setClockNow] = useState(0);
   const [displayCurrency, setDisplayCurrency] = useState<string>(() => {
@@ -281,7 +282,7 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
         )}
 
-        <section aria-label="Total balance" data-testid="section-customer-accounts" className={`relative -mt-1 rounded-[20px] p-4 shadow-[0_12px_28px_rgba(15,23,42,0.16)] sm:p-5 ${isDark ? "bg-[#13243b] text-white" : "bg-white text-slate-900"}`}>
+        <section aria-label="Total balance" data-testid="section-customer-accounts" className={`relative rounded-[22px] border p-5 shadow-[0_14px_34px_rgba(2,8,23,0.20)] sm:p-6 ${isDark ? "border-[#263c59] bg-gradient-to-br from-[#172c48] to-[#102039] text-white" : "border-slate-200 bg-white text-slate-900"}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -298,7 +299,7 @@ export default function BankingDashboardPage({ params }: Props) {
                   ))}
                 </select>
               </div>
-              <p className={"mt-1 break-words text-[42px] font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl " + (isDark ? "text-white" : "text-slate-950")} data-testid="text-total-balance">
+              <p className={"mt-1 break-words text-[clamp(2rem,8vw,2.75rem)] font-extrabold leading-tight tracking-tight tabular-nums sm:text-5xl " + (isDark ? "text-white" : "text-slate-950")} data-testid="text-total-balance">
                 {balanceVisible
                   ? formatBankingAmount(
                       exchangeRate && exchangeRate > 0
@@ -330,20 +331,46 @@ export default function BankingDashboardPage({ params }: Props) {
           </div>
           <p className={`mt-2 text-[11px] font-medium ${isDark ? "text-slate-300" : "text-slate-500"}`}>Available · Updated just now</p>
           {dashboardQuery.isLoading && <div className="absolute inset-0 animate-pulse rounded-[20px] bg-white/70" aria-label="Loading balance" />}
-          {primaryAccount?.accountNumber && <p className={`mt-2 text-[11px] font-mono ${isDark ? "text-slate-300" : "text-slate-500"}`} data-testid="text-primary-account-number">Account number: {primaryAccount.accountNumber}</p>}{accounts.length > 1 && <p className="mt-1 text-[10px] opacity-70">Primary account balance</p>}
+          {primaryAccount?.accountNumber && (
+            <div className={`mt-4 flex items-center justify-between gap-3 border-t pt-3 ${isDark ? "border-white/10" : "border-slate-200"}`}>
+              <div className="min-w-0">
+                <p className={`text-[10px] font-semibold uppercase tracking-[0.12em] ${isDark ? "text-slate-400" : "text-slate-500"}`}>Account Number</p>
+                <p className={`mt-1 truncate font-mono text-sm font-semibold tracking-[0.04em] ${isDark ? "text-slate-100" : "text-slate-800"}`} data-testid="text-primary-account-number">{primaryAccount.accountNumber}</p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(String(primaryAccount.accountNumber));
+                    setAccountCopied(true);
+                    window.setTimeout(() => setAccountCopied(false), 1800);
+                  } catch {
+                    setAccountCopied(false);
+                  }
+                }}
+                className={`flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors ${isDark ? "border-white/15 bg-white/5 text-slate-100 hover:bg-white/10" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+                aria-label="Copy account number"
+                data-testid="button-copy-account-number"
+              >
+                {accountCopied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                <span>{accountCopied ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          )}
+          {accounts.length > 1 && <p className="mt-2 text-[10px] opacity-70">Primary account balance</p>}
         </section>
 
         <section className="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Quick banking actions" data-testid="section-quick-actions">
-          <Link href={`${base}/transfer`} className={`flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-center shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5 ${isDark ? "border-[#31445f] bg-[#13243b] text-white" : "border-slate-100 bg-white text-slate-950"}`} data-testid="link-quick-action-send">
+          <Link href={`${base}/transfer`} className={`flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 ${isDark ? "border-[#31445f] bg-[#172b45] text-white hover:bg-[#1c3453]" : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"}`} data-testid="link-quick-action-send">
             <ArrowUpRight className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Send</span>
           </Link>
-          <button type="button" onClick={() => setReceiveOpen(true)} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" aria-haspopup="dialog" data-testid="button-quick-action-request">
+          <button type="button" onClick={() => setReceiveOpen(true)} className={`flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 ${isDark ? "border-[#31445f] bg-[#172b45] text-white hover:bg-[#1c3453]" : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"}`} aria-haspopup="dialog" data-testid="button-quick-action-request">
             <ArrowDownLeft className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Request</span>
           </button>
-          <Link href={`${base}/actions/bill_payment`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-pay-bill">
+          <Link href={`${base}/actions/bill_payment`} className={`flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 ${isDark ? "border-[#31445f] bg-[#172b45] text-white hover:bg-[#1c3453]" : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"}`} data-testid="link-quick-action-pay-bill">
             <FileText className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Pay Bill</span>
           </Link>
-          <Link href={`${base}/deposit`} className="flex min-h-[64px] flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-white px-3 py-3 text-center text-slate-950 shadow-[0_5px_14px_rgba(15,23,42,0.10)] transition hover:-translate-y-0.5" data-testid="link-quick-action-deposit">
+          <Link href={`${base}/deposit`} className={`flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-4 text-center shadow-sm transition hover:-translate-y-0.5 ${isDark ? "border-[#31445f] bg-[#172b45] text-white hover:bg-[#1c3453]" : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50"}`} data-testid="link-quick-action-deposit">
             <ArrowDownToLine className="h-6 w-6" style={{ color: isDark ? "#93c5fd" : "#1d4ed8" }} /><span className="text-sm font-semibold">Deposit</span>
           </Link>
         </section>
@@ -399,7 +426,7 @@ export default function BankingDashboardPage({ params }: Props) {
                 const Icon = transactionIcon(transaction.transactionType);
                 const tone = transactionTone(transaction.transactionType, transaction.direction);
                 return (
-                  <div key={transaction.id} className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 shadow-sm sm:px-4 ${isDark ? "bg-[#13243b]" : "bg-white/75"}`} data-testid={`row-transaction-${transaction.id}`}>
+                  <div key={transaction.id} className={`flex items-center gap-3 rounded-xl border px-3 py-3 shadow-sm sm:px-4 ${isDark ? "border-[#223852] bg-[#142740]" : "border-slate-200 bg-white"}`} data-testid={`row-transaction-${transaction.id}`}>
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ color: tone.color, background: tone.background }}><Icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
                       <p className={`truncate text-[13px] font-bold ${isDark ? "text-slate-100" : "text-slate-800"}`}>{transaction.transactionType === "transfer" && (transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId ?? transaction.metadata?.sourceId))) ? `Transfer ${transaction.direction === "incoming" ? "from" : "to"} ${transferNameByReference.get(String(transaction.reference)) ?? transferNameByReference.get(String(transaction.sourceId ?? transaction.metadata?.sourceId))}` : transactionTitle(transaction)}</p>
