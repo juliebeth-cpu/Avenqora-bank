@@ -1268,6 +1268,8 @@ export function CustomerLocalizationProvider({ children }: { children: React.Rea
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    document.documentElement.setAttribute("translate", "no");
+    document.documentElement.classList.add("notranslate");
     translateCustomerDom(locale);
     const observer = new MutationObserver(() => translateCustomerDom(locale));
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label"] });
