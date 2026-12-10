@@ -36,6 +36,7 @@ interface Props {
   showAccountType?: boolean;
   showTransactionPin?: boolean;
   className?: string;
+  section?: "all" | "personal" | "identity" | "security";
 }
 
 export default function RegistrationFields({
@@ -46,6 +47,7 @@ export default function RegistrationFields({
   showAccountType,
   showTransactionPin,
   className = "",
+  section = "all",
 }: Props) {
   const resolvedKyc = capabilities?.kyc;
   const collectKyc = Boolean(
@@ -55,13 +57,16 @@ export default function RegistrationFields({
   const accountTypeVisible = showAccountType ?? Boolean(capabilities?.accountTypes?.length || (paymentSite && !capabilities));
   const transactionPinVisible = showTransactionPin ?? Boolean(capabilities?.transactionPin || config?.requirePin);
   const showTerms = Boolean(config?.websiteUid);
+  const showPersonal = section === "all" || section === "personal";
+  const showIdentity = section === "all" || section === "identity";
+  const showSecurity = section === "all" || section === "security";
   if (!config && !paymentSite && !capabilities) {
     return null;
   }
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {(requirePersonalInformation || config?.requireDateOfBirth || config?.requireHomeAddress) && (
+      {showPersonal && (requirePersonalInformation || config?.requireDateOfBirth || config?.requireHomeAddress) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {(requirePersonalInformation || config?.requireDateOfBirth) && (
             <FormField control={control} name="dateOfBirth" render={({ field }: any) => (
@@ -76,7 +81,7 @@ export default function RegistrationFields({
         </div>
       )}
 
-      {((capabilities?.country === "required") || (paymentSite && !capabilities)) && (
+      {showPersonal && ((capabilities?.country === "required") || (paymentSite && !capabilities)) && (
         <FormField control={control} name="country" render={({ field }: any) => (
           <FormItem>
             <FormLabel className="text-slate-300">Country of residence <span className="text-red-400">*</span></FormLabel>
@@ -88,7 +93,7 @@ export default function RegistrationFields({
         )} />
       )}
 
-      {collectKyc && (
+      {showIdentity && collectKyc && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField control={control} name="documentType" render={({ field }: any) => (
             <FormItem><FormLabel className="text-slate-300">{paymentSite || config?.requireKycVerification ? "Identity document *" : "Identity document (optional)"}</FormLabel><FormControl><select {...field} className="w-full h-11 rounded-md border border-slate-700 bg-slate-900/60 px-3 text-sm text-white"><option value="">Select document type</option>{(config?.supportedIdTypes ?? ["passport", "national_id", "drivers_license", "other"]).map((type) => <option key={type} value={type}>{type.replace(/_/g, " ")}</option>)}</select></FormControl><FormMessage /></FormItem>
@@ -99,7 +104,7 @@ export default function RegistrationFields({
         </div>
       )}
 
-      {accountTypeVisible ? (
+      {showIdentity && accountTypeVisible ? (
         <FormField control={control} name="accountType" render={({ field }: any) => (
           <FormItem>
             <FormLabel className="text-slate-300">Account type <span className="text-red-400">*</span></FormLabel>
@@ -118,7 +123,7 @@ export default function RegistrationFields({
         )} />
       ) : null}
 
-      {transactionPinVisible && (
+      {showSecurity && transactionPinVisible && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField control={control} name="transactionPin" render={({ field }: any) => (
             <FormItem><FormLabel>Transaction PIN</FormLabel><FormControl><Input type="password" inputMode="numeric" maxLength={6} placeholder="4 to 6 digits" {...field} /></FormControl><FormMessage /></FormItem>
@@ -129,7 +134,7 @@ export default function RegistrationFields({
         </div>
       )}
 
-      {showTerms && (
+      {showSecurity && showTerms && (
         <FormField control={control} name="termsAccepted" render={({ field }: any) => (
           <FormItem className="flex items-start gap-3 space-y-0 rounded-lg border border-white/10 bg-white/[0.03] p-3">
             <FormControl>
