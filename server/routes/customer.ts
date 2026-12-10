@@ -16,13 +16,68 @@ const ensureActiveCustomer = async (customerId: number, res: any) => {
 };
 
 
+
+// POST /api/customer/profile/photo
+// Store a small optimized image directly in PostgreSQL so it survives app restarts and redeployments.
+let profilePhotoColumnReady: Promise<void> | undefined;
+router.post("/profile/photo", requireCustomer, async (req, res) => {
+  try {
+    const customerId = Number((req as any).customer?.userId);
+    if (!Number.isSafeInteger(customerId) || customerId <= 0) {
+      res.status(401).json({ error: "Customer authentication required" });
+      return;
+    }
+    if (!await ensureActiveCustomer(customerId, res)) return;
+
+    profilePhotoColumnReady ??= pool.query(
+      "ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_photo_url TEXT",
+    ).then(() => undefined);
+    await profilePhotoColumnReady;
+
+    const profilePhotoUrl = req.body?.profilePhotoUrl;
+    if (typeof profilePhotoUrl !== "string" || profilePhotoUrl.length > 80 * 1024) {
+      res.status(400).json({ error: "Choose an image under 5 MB. The image is optimized automatically before saving." });
+      return;
+    }
+    const match = /^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(profilePhotoUrl);
+    if (!match) {
+      res.status(400).json({ error: "Please upload a JPG, PNG or WebP image." });
+      return;
+    }
+    const imageBytes = Buffer.from(match[1], "base64");
+    if (
+      imageBytes.length < 4 ||
+      imageBytes.length > 56 * 1024 ||
+      imageBytes[0] !== 0xff ||
+      imageBytes[1] !== 0xd8 ||
+      imageBytes[2] !== 0xff
+    ) {
+      res.status(400).json({ error: "The selected image could not be validated. Please choose another photo." });
+      return;
+    }
+
+    const result = await pool.query(
+      "UPDATE customers SET profile_photo_url=$1, updated_at=NOW() WHERE id=$2 AND website_id=$3 AND status='active' RETURNING profile_photo_url",
+      [profilePhotoUrl, customerId, websiteId],
+    );
+    if (!result.rowCount) {
+      res.status(404).json({ error: "Customer account not found" });
+      return;
+    }
+    res.json({ profilePhotoUrl: result.rows[0].profile_photo_url });
+  } catch (error) {
+    console.error("[customer profile photo] upload failed", error);
+    res.status(500).json({ error: "Unable to save your profile picture right now. Please try again." });
+  }
+});
+
 // GET /api/customer/profile
 router.get("/profile", requireCustomer, async (req, res) => {
   try {
     const { userId } = (req as any).customer;
     if (!await ensureActiveCustomer(userId, res)) return;
     const result = await pool.query(
-      "SELECT id, username, first_name AS \"firstName\", last_name AS \"lastName\", email, phone, status FROM customers WHERE id=$1 AND ($2::integer IS NULL OR website_id=$2) LIMIT 1",
+      "SELECT id, username, first_name AS \"firstName\", last_name AS \"lastName\", email, phone, status, profile_photo_url AS "profilePhotoUrl" FROM customers WHERE id=$1 AND ($2::integer IS NULL OR website_id=$2) LIMIT 1",
       [userId, websiteId],
     );
     const c = result.rows[0];
