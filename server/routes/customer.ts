@@ -19,7 +19,19 @@ const ensureActiveCustomer = async (customerId: number, res: any) => {
 
 // POST /api/customer/profile/photo
 // Store a small optimized image directly in PostgreSQL so it survives app restarts and redeployments.
-let profilePhotoColumnReady: Promise<void> | undefined;
+let profilePhotoColumnReady: Promise<void> | null = null;
+
+async function ensureProfilePhotoColumn() {
+  if (!profilePhotoColumnReady) {
+    profilePhotoColumnReady = pool.query(
+      "ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_photo_url TEXT",
+    ).then(() => undefined).catch((error) => {
+      profilePhotoColumnReady = null;
+      throw error;
+    });
+  }
+  await profilePhotoColumnReady;
+}
 router.post("/profile/photo", requireCustomer, async (req, res) => {
   try {
     const customerId = Number((req as any).customer?.userId);
@@ -29,10 +41,7 @@ router.post("/profile/photo", requireCustomer, async (req, res) => {
     }
     if (!await ensureActiveCustomer(customerId, res)) return;
 
-    profilePhotoColumnReady ??= pool.query(
-      "ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile_photo_url TEXT",
-    ).then(() => undefined);
-    await profilePhotoColumnReady;
+    await ensureProfilePhotoColumn();
 
     const profilePhotoUrl = req.body?.profilePhotoUrl;
     if (typeof profilePhotoUrl !== "string" || profilePhotoUrl.length > 80 * 1024) {
@@ -77,7 +86,7 @@ router.get("/profile", requireCustomer, async (req, res) => {
     const { userId } = (req as any).customer;
     if (!await ensureActiveCustomer(userId, res)) return;
     const result = await pool.query(
-      "SELECT id, username, first_name AS \"firstName\", last_name AS \"lastName\", email, phone, status, profile_photo_url AS "profilePhotoUrl" FROM customers WHERE id=$1 AND ($2::integer IS NULL OR website_id=$2) LIMIT 1",
+      "SELECT id, username, first_name AS \"firstName\", last_name AS \"lastName\", email, phone, status FROM customers WHERE id=$1 AND ($2::integer IS NULL OR website_id=$2) LIMIT 1",
       [userId, websiteId],
     );
     const c = result.rows[0];
