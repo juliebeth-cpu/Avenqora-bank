@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useBankingAuth } from "@/lib/banking-auth";
 import WebsiteLogo from "@/components/website-logo";
-import { LayoutDashboard, FileText, CreditCard, Bell, User, Building2 } from "lucide-react";
+import { LayoutDashboard, FileText, CreditCard, Bell, User, Building2, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { makeTheme } from "@/lib/make-theme";
 import CustomerBrandLoader from "@/components/customer/customer-brand-loader";
@@ -19,10 +19,10 @@ interface Props {
 }
 
 export default function CustomerBankingLayout({ children, websiteUid, websiteName, appearance = "dark" }: Props) {
-  const { customer } = useBankingAuth();
+  const { customer, logout } = useBankingAuth();
   const { mode } = useWebsiteTheme();
   const { t } = useCustomerLocalization();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const brandQuery = useQuery({
     queryKey: ["website-theme", websiteUid],
     queryFn: () => publicInfo(websiteUid),
@@ -109,6 +109,19 @@ export default function CustomerBankingLayout({ children, websiteUid, websiteNam
             >
               <User className="h-5 w-5" />
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                navigate(`${base}/login`);
+              }}
+              className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              aria-label={t("Logout")}
+              data-testid="button-banking-logout"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>{t("Logout")}</span>
+            </button>
           </div>
         </div>
       </header>
