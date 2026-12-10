@@ -150,7 +150,7 @@ export default function RegistrationFields({
             <div className="space-y-1">
               <FormLabel className="text-sm text-slate-300 font-normal">
                 I agree to the{" "}
-                <Link href={`/site/${config?.websiteUid}/terms`} className="underline text-blue-400 hover:text-blue-300">
+                <Link href={`/site/${config?.websiteUid}/terms`} className="underline hover:opacity-80" style={{ color: "#D4AF37" }}>
                   Terms &amp; Conditions
                 </Link>
                 .
