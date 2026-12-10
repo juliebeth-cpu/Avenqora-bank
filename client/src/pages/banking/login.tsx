@@ -19,6 +19,8 @@ import { useQuery } from "@tanstack/react-query";
 import MediaSlideshow from "@/components/MediaSlideshow";
 import WebsiteLogo from "@/components/website-logo";
 
+const GOLD = "#D4AF37";
+
 interface Props { params: { websiteUid: string } }
 const ServiceIcon = getServiceSignIcon("banking");
 
@@ -84,10 +86,10 @@ export default function BankingLoginPage({ params }: Props) {
           {/* Logo */}
           <div className="flex items-center gap-3">
             {bankLogo ? (
-              <WebsiteLogo src={bankLogo} alt={bankName ? `${bankName} logo` : ""} size={44} className="border border-blue-500/30 bg-blue-600/20" />
+              <WebsiteLogo src={bankLogo} alt={bankName ? `${bankName} logo` : ""} size={44} className="border border-amber-400/30 bg-amber-400/10" />
             ) : (
-              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-blue-500/30 bg-blue-600/20">
-                <ServiceIcon className="h-6 w-6 text-blue-400" />
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-amber-400/30 bg-amber-400/10">
+                <ServiceIcon className="h-6 w-6" style={{ color: GOLD }} />
               </div>
             )}
             {bankName && <p className="font-bold text-base" style={{ color: "#fff" }}>{bankName}</p>}
@@ -96,7 +98,7 @@ export default function BankingLoginPage({ params }: Props) {
           <div className="space-y-3">
             <h2 className="text-4xl font-bold leading-tight text-white drop-shadow-lg">
               Banking<br />
-              <span className="text-blue-300">Made Simple.</span>
+              <span style={{ color: GOLD }}>Made Simple.</span>
             </h2>
             <p className="text-white/60 text-base leading-relaxed drop-shadow">
               Manage your accounts, transfers, and more from anywhere in the world.
@@ -116,10 +118,10 @@ export default function BankingLoginPage({ params }: Props) {
           {/* Mobile logo */}
           <div className="lg:hidden flex flex-col items-center mb-8 text-center">
             {bankLogo ? (
-              <WebsiteLogo src={bankLogo} alt={bankName ? `${bankName} logo` : ""} size={56} className="border border-blue-500/30 bg-blue-600/20 mb-4" />
+              <WebsiteLogo src={bankLogo} alt={bankName ? `${bankName} logo` : ""} size={56} className="border border-amber-400/30 bg-amber-400/10 mb-4" />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-blue-500/30 bg-blue-600/20 mb-4">
-                <ServiceIcon className="h-7 w-7 text-blue-400" />
+              <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-amber-400/30 bg-amber-400/10 mb-4">
+                <ServiceIcon className="h-7 w-7" style={{ color: GOLD }} />
               </div>
             )}
             {bankName && <h1 className="text-2xl font-bold" style={{ color: "#fff" }}>{bankName}</h1>}
@@ -175,17 +177,17 @@ export default function BankingLoginPage({ params }: Props) {
                     <FormMessage />
                   </FormItem>
                 )} />
-                <Button type="submit" disabled={loading} className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+                <Button type="submit" disabled={loading} className="w-full h-11 text-slate-950 font-semibold hover:opacity-90" style={{ background: GOLD }}>
                   {loading ? t("Signing in...") : t("Sign In")}
                 </Button>
               </form>
             </Form>
 
             <div className="mt-5 space-y-3 text-center text-sm">
-              <Link href={`/banking/${websiteUid}/forgot-password`} className="text-blue-400 hover:text-blue-300 transition-colors">{t("Forgot password?")}</Link>
+              <Link href={`/banking/${websiteUid}/forgot-password`} className="transition-colors hover:opacity-80" style={{ color: GOLD }}>{t("Forgot password?")}</Link>
               <p className="text-slate-500">
                 {t("No account?")}{" "}
-                <Link href={`/banking/${websiteUid}/register`} className="text-blue-400 hover:text-blue-300">{t("Register here")}</Link>
+                <Link href={`/banking/${websiteUid}/register`} className="hover:opacity-80" style={{ color: GOLD }}>{t("Register here")}</Link>
               </p>
             </div>
           </div>
