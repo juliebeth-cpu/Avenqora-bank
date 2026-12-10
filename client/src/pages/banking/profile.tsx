@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import CustomerBankingLayout from "@/components/layout/customer-banking-layout";
@@ -9,7 +9,7 @@ import { useCustomerLocalization } from "@/lib/customer-localization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Lock } from "lucide-react";
+import { Lock, LogOut } from "lucide-react";
 import LockedCustomerInformation, { fileToDataUrl } from "@/components/customer/LockedCustomerInformation";
 
 interface Props { params: { websiteUid: string } }
@@ -18,7 +18,8 @@ export default function BankingProfilePage({ params }: Props) {
   const { websiteUid } = params;
   const { toast } = useToast();
   const qc = useQueryClient();
-  const { setCustomer, customer } = useBankingAuth();
+  const { setCustomer, customer, logout } = useBankingAuth();
+  const [, navigate] = useLocation();
   const { t } = useCustomerLocalization();
   const [pwLoading, setPwLoading] = useState(false);
 
@@ -111,6 +112,21 @@ export default function BankingProfilePage({ params }: Props) {
             </Button>
           </form>
         </div>
+
+        <section className="rounded-xl border border-red-500/25 bg-slate-800/60 p-4" aria-label="Account session">
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              navigate(`/banking/${websiteUid}/login`);
+            }}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/20"
+            data-testid="button-profile-logout"
+          >
+            <LogOut className="h-4 w-4" />
+            {t("Logout")}
+          </button>
+        </section>
       </div>
     </CustomerBankingLayout>
   );
