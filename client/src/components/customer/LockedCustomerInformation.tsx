@@ -282,11 +282,41 @@ export default function LockedCustomerInformation({
 
 export { LOCKED_MESSAGE };
 
-export function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Unable to read profile picture"));
-    reader.readAsDataURL(file);
-  });
+export async function fileToDataUrl(file: File): Promise<string> {
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Please choose a JPG, PNG or WebP photo.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Your photo must be 5 MB or smaller.");
+  }
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("This photo could not be opened. Please choose another image.");
+  }
+
+  try {
+    const canvas = document.createElement("canvas");
+    const size = 320;
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Unable to prepare your profile picture.");
+
+    const scale = Math.max(size / bitmap.width, size / bitmap.height);
+    const width = bitmap.width * scale;
+    const height = bitmap.height * scale;
+    context.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height);
+
+    for (const quality of [0.82, 0.74, 0.66, 0.58, 0.5, 0.42]) {
+      const optimized = canvas.toDataURL("image/jpeg", quality);
+      if (optimized.length <= 72 * 1024) return optimized;
+    }
+    throw new Error("This photo could not be compressed enough. Please choose a smaller image.");
+  } finally {
+    bitmap.close();
+  }
 }
