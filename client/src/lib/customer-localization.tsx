@@ -1146,6 +1146,62 @@ const translations: Record<CustomerLocaleCode, Record<string, string>> = {
   },
 };
 
+
+const bankingUiTranslations: Partial<Record<CustomerLocaleCode, Record<string, string>>> = {
+  es: {
+    "Request":"Solicitar","Pay Bill":"Pagar factura","Pending deposits":"Depósitos pendientes","Continue where you left off":"Continúa donde lo dejaste","Recent transactions":"Transacciones recientes","Other accounts":"Otras cuentas","Account holder":"Titular de la cuenta","Never share your password or transaction PIN.":"Nunca compartas tu contraseña ni tu PIN de transacción.","Done":"Listo","Banking services":"Servicios bancarios",
+    "Account Temporarily Frozen":"Cuenta congelada temporalmente","Transfer Request Received":"Solicitud de transferencia recibida","Gross amount":"Importe bruto","Transfer fee":"Comisión de transferencia","Net after platform fee":"Neto después de la comisión","Review Transfer":"Revisar transferencia","Transaction PIN":"PIN de transacción","From Account":"Desde la cuenta","No active accounts":"No hay cuentas activas","Transfer Type":"Tipo de transferencia","Domestic":"Nacional","International":"Internacional","Recipient Country":"País del destinatario","Recipient Account Name":"Nombre del titular receptor","Recipient Bank Name":"Nombre del banco receptor","Transfer Description":"Descripción de la transferencia",
+    "⚠️ IMPORTANT PAYMENT WARNING":"⚠️ ADVERTENCIA IMPORTANTE DE PAGO","Receiving Bank Details":"Datos del banco receptor","Deposit session unavailable":"Sesión de depósito no disponible","Deposit Request Submitted":"Solicitud de depósito enviada","Deposit Amount":"Importe del depósito","Selected Receiving Account":"Cuenta receptora seleccionada","Transaction fee":"Comisión de transacción","Payment Instructions":"Instrucciones de pago","Receiving Bank Account":"Cuenta bancaria receptora","Pending Review":"Pendiente de revisión","New Withdrawal":"Nuevo retiro","Withdrawal Submitted":"Retiro enviado","Destination Type":"Tipo de destino","Bank Account":"Cuenta bancaria","Crypto Wallet":"Billetera de criptomonedas",
+    "Activity ledger":"Registro de actividad","Server-recorded movement across your customer accounts.":"Movimientos registrados en tus cuentas.","All directions":"Todas las direcciones","Credits":"Créditos","Debits":"Débitos","Transfers":"Transferencias","All statuses":"Todos los estados","Completed":"Completado","Approved":"Aprobado","Pending":"Pendiente","Rejected":"Rechazado","Failed":"Fallido","All accounts":"Todas las cuentas","Transactions could not be loaded":"No se pudieron cargar las transacciones","Try again":"Intentar de nuevo","No transactions match these filters":"Ninguna transacción coincide con estos filtros","Transaction":"Transacción","Direction":"Dirección","Previous":"Anterior","Next":"Siguiente",
+    "Link your payment cards":"Vincula tus tarjetas de pago","Add Card":"Añadir tarjeta","No cards linked yet":"Aún no hay tarjetas vinculadas","Add Your First Card":"Añade tu primera tarjeta","Add New Card":"Añadir nueva tarjeta","Card Brand":"Marca de la tarjeta","Card Number":"Número de tarjeta","Card Holder Name":"Nombre del titular","Month":"Mes","Year":"Año","Submit Card":"Enviar tarjeta","No notifications yet":"Aún no hay notificaciones","All caught up":"Estás al día","Mark all read":"Marcar todo como leído","unread":"sin leer"
+  },
+  de: {
+    "Request":"Anfordern","Pay Bill":"Rechnung bezahlen","Pending deposits":"Ausstehende Einzahlungen","Continue where you left off":"Dort weitermachen, wo Sie aufgehört haben","Recent transactions":"Letzte Transaktionen","Other accounts":"Weitere Konten","Account holder":"Kontoinhaber","Never share your password or transaction PIN.":"Geben Sie niemals Ihr Passwort oder Ihre Transaktions-PIN weiter.","Done":"Fertig","Banking services":"Bankdienstleistungen",
+    "Account Temporarily Frozen":"Konto vorübergehend eingefroren","Transfer Request Received":"Überweisungsanfrage erhalten","Gross amount":"Bruttobetrag","Transfer fee":"Überweisungsgebühr","Net after platform fee":"Nettobetrag nach Plattformgebühr","Review Transfer":"Überweisung prüfen","Transaction PIN":"Transaktions-PIN","From Account":"Von Konto","No active accounts":"Keine aktiven Konten","Transfer Type":"Überweisungsart","Domestic":"Inland","International":"International","Recipient Country":"Empfängerland","Recipient Account Name":"Name des Empfängers","Recipient Bank Name":"Name der Empfängerbank","Transfer Description":"Überweisungsbeschreibung",
+    "⚠️ IMPORTANT PAYMENT WARNING":"⚠️ WICHTIGER ZAHLUNGSHINWEIS","Receiving Bank Details":"Empfänger-Bankverbindung","Deposit session unavailable":"Einzahlungssitzung nicht verfügbar","Deposit Request Submitted":"Einzahlungsantrag übermittelt","Deposit Amount":"Einzahlungsbetrag","Selected Receiving Account":"Ausgewähltes Empfängerkonto","Transaction fee":"Transaktionsgebühr","Payment Instructions":"Zahlungsanweisungen","Receiving Bank Account":"Empfängerbankkonto","Pending Review":"Prüfung ausstehend","New Withdrawal":"Neue Auszahlung","Withdrawal Submitted":"Auszahlungsantrag übermittelt","Destination Type":"Zielart","Bank Account":"Bankkonto","Crypto Wallet":"Krypto-Wallet",
+    "Activity ledger":"Aktivitätsübersicht","Server-recorded movement across your customer accounts.":"Vom Server erfasste Bewegungen auf Ihren Kundenkonten.","All directions":"Alle Richtungen","Credits":"Gutschriften","Debits":"Lastschriften","Transfers":"Überweisungen","All statuses":"Alle Status","Completed":"Abgeschlossen","Approved":"Genehmigt","Pending":"Ausstehend","Rejected":"Abgelehnt","Failed":"Fehlgeschlagen","All accounts":"Alle Konten","Transactions could not be loaded":"Transaktionen konnten nicht geladen werden","Try again":"Erneut versuchen","No transactions match these filters":"Keine Transaktionen entsprechen diesen Filtern","Transaction":"Transaktion","Direction":"Richtung","Previous":"Zurück","Next":"Weiter",
+    "Link your payment cards":"Verknüpfen Sie Ihre Zahlungskarten","Add Card":"Karte hinzufügen","No cards linked yet":"Noch keine Karten verknüpft","Add Your First Card":"Erste Karte hinzufügen","Add New Card":"Neue Karte hinzufügen","Card Brand":"Kartenmarke","Card Number":"Kartennummer","Card Holder Name":"Name des Karteninhabers","Month":"Monat","Year":"Jahr","Submit Card":"Karte einreichen","No notifications yet":"Noch keine Benachrichtigungen","All caught up":"Sie sind auf dem neuesten Stand","Mark all read":"Alle als gelesen markieren","unread":"ungelesen"
+  }
+};
+const originalTextNodes = new WeakMap<Text, { original: string; translated: string }>();
+const originalAttributes = new WeakMap<Element, Map<string, { original: string; translated: string }>>();
+function translateCustomerDom(locale: CustomerLocaleCode) {
+  if (typeof document === "undefined") return;
+  const dictionary = { ...translations[locale], ...(bankingUiTranslations[locale] ?? {}) };
+  const translate = (source: string) => {
+    const leading = source.match(/^\\s*/)?.[0] ?? "";
+    const trailing = source.match(/\\s*$/)?.[0] ?? "";
+    const key = source.slice(leading.length, source.length - trailing.length);
+    return Object.prototype.hasOwnProperty.call(dictionary, key) ? leading + dictionary[key] + trailing : source;
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let current: Node | null;
+  while ((current = walker.nextNode())) {
+    const node = current as Text;
+    const parent = node.parentElement;
+    if (!parent || parent.closest("script,style,noscript,textarea,input,select,option,[data-no-translate]")) continue;
+    const prior = originalTextNodes.get(node);
+    const source = prior && node.data === prior.translated ? prior.original : node.data;
+    const translated = translate(source);
+    if (translated !== node.data) node.data = translated;
+    originalTextNodes.set(node, { original: source, translated });
+  }
+  document.body.querySelectorAll("*").forEach((element) => {
+    if (element.closest("[data-no-translate]")) return;
+    const saved = originalAttributes.get(element) ?? new Map();
+    ["placeholder","title","aria-label"].forEach((name) => {
+      const current = element.getAttribute(name);
+      if (current === null) return;
+      const prior = saved.get(name);
+      const source = prior && current === prior.translated ? prior.original : current;
+      const translated = translate(source);
+      if (translated !== current) element.setAttribute(name, translated);
+      saved.set(name, { original: source, translated });
+    });
+    originalAttributes.set(element, saved);
+  });
+}
+
 interface CustomerLocalizationContextValue {
   locale: CustomerLocaleCode;
   config: CustomerLocalizationConfig;
@@ -1212,6 +1268,10 @@ export function CustomerLocalizationProvider({ children }: { children: React.Rea
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    translateCustomerDom(locale);
+    const observer = new MutationObserver(() => translateCustomerDom(locale));
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label"] });
+    return () => observer.disconnect();
   }, [locale]);
 
   const setLanguage = async (next: CustomerLocaleCode) => {
@@ -1238,7 +1298,7 @@ export function CustomerLocalizationProvider({ children }: { children: React.Rea
       languages: CUSTOMER_LOCALES,
       catalog: GLOBAL_LANGUAGE_REGISTRY,
       setLanguage,
-      t: (key) => translations[locale]?.[key] ?? translations.en[key] ?? key,
+      t: (key) => translations[locale]?.[key] ?? bankingUiTranslations[locale]?.[key] ?? translations.en[key] ?? key,
     }}>
       {children}
     </CustomerLocalizationContext.Provider>
