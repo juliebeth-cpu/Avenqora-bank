@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeftRight, Clock, Lock, AlertTriangle, ShieldCheck, Pencil } from "lucide-react";
+import { ArrowLeftRight, Clock, Lock, AlertTriangle, ShieldCheck } from "lucide-react";
 import { WORLD_COUNTRIES } from "@/lib/world-countries";
 import { formatBankingAmount, getBankingRegionalConfig } from "@/lib/banking-region";
 import { IBAN_COUNTRY_CODES, isValidIban } from "@/lib/banking-transfer-validation";
@@ -186,7 +186,6 @@ export default function BankingTransferPage({ params }: Props) {
           </div>
           <div>
             <h1 className="text-xl font-bold text-white">Transfer Request Received</h1>
-            <p className="text-slate-400 text-sm">Pending — our team is reviewing your request</p>
           </div>
         </div>
 
@@ -213,9 +212,7 @@ export default function BankingTransferPage({ params }: Props) {
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Status</span>
-            <span className="inline-flex items-center gap-1.5 text-yellow-400 font-medium">
-              <Pencil className="w-3.5 h-3.5" /> Pending — Under review by our team
-            </span>
+            <span className="inline-flex items-center rounded-full bg-yellow-500/15 px-2.5 py-1 text-yellow-300 font-semibold">Pending</span>
           </div>
         </div>
 
