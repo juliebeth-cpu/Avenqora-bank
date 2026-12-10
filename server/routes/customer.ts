@@ -39,7 +39,7 @@ router.post("/profile/photo", requireCustomer, async (req, res) => {
       res.status(400).json({ error: "Choose an image under 5 MB. The image is optimized automatically before saving." });
       return;
     }
-    const match = /^data:image\\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(profilePhotoUrl);
+    const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(profilePhotoUrl);
     if (!match) {
       res.status(400).json({ error: "Please upload a JPG, PNG or WebP image." });
       return;
