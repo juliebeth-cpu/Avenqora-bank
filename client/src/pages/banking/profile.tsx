@@ -31,6 +31,9 @@ export default function BankingProfilePage({ params }: Props) {
     mutationFn: async (file: File) => bankingUpdatePhoto(await fileToDataUrl(file)),
     onSuccess: (data) => {
       setCustomer({ ...customer!, profilePhotoUrl: data.profilePhotoUrl });
+      qc.setQueryData(["banking-me"], (current: any) =>
+        current ? { ...current, profilePhotoUrl: data.profilePhotoUrl } : current,
+      );
       qc.invalidateQueries({ queryKey: ["banking-me"] });
       toast({ title: t("Profile picture updated") });
     },
